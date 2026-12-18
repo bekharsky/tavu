@@ -1,0 +1,121 @@
+import "./style.css";
+import type { WorkerResponse } from "./types";
+
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const create = el<HTMLButtonElement>("create");
+const sample = el<HTMLButtonElement>("sample");
+const status = el("status");
+const result = el("result");
+const error = el("error");
+const progress = el<HTMLProgressElement>("progress");
+const slots = ["source", "target"] as const;
+type Slot = typeof slots[number];
+const files: Record<Slot, File | undefined> = { source: undefined, target: undefined };
+let worker: Worker | undefined;
+let running = false;
+let output: Blob | undefined;
+let outputName = "parallel.epub";
+
+function refresh() {
+  create.disabled = running || !files.source || !files.target;
+  sample.disabled = running;
+  for (const slot of slots) {
+    el<HTMLInputElement>(slot).disabled = running;
+    el(`${slot}-name`).textContent = files[slot]?.name ?? "Drop an EPUB or browse";
+    el(`${slot}-card`).classList.toggle("selected", !!files[slot]);
+  }
+}
+function select(slot: Slot, file?: File) {
+  if (running || !file) return;
+  if (!file.name.toLowerCase().endsWith(".epub") || file.size > 128 * 1024 * 1024) {
+    error.textContent = "Choose an EPUB file smaller than 128 MB.";
+    error.hidden = false;
+    return;
+  }
+  files[slot] = file;
+  error.hidden = true;
+  result.hidden = true;
+  output = undefined;
+  refresh();
+}
+for (const slot of slots) {
+  const input = el<HTMLInputElement>(slot);
+  const card = el(`${slot}-card`);
+  input.addEventListener("change", () => { select(slot, input.files?.[0]); input.value = ""; });
+  card.addEventListener("dragover", e => { e.preventDefault(); if (!running) card.classList.add("dragging"); });
+  card.addEventListener("dragleave", () => card.classList.remove("dragging"));
+  card.addEventListener("drop", e => {
+    e.preventDefault(); card.classList.remove("dragging");
+    select(slot, e.dataTransfer?.files[0]);
+  });
+}
+sample.addEventListener("click", async () => {
+  try {
+    const samples = await Promise.all(slots.map(async slot => {
+      const response = await fetch(`./samples/${slot}.epub`);
+      if (!response.ok) throw new Error("Could not load sample books.");
+      return new File([await response.blob()], `${slot}.epub`, { type: "application/epub+zip" });
+    }));
+    slots.forEach((slot, i) => select(slot, samples[i]));
+  } catch (e) { error.textContent = String(e); error.hidden = false; }
+});
+function stop() {
+  running = false;
+  status.hidden = true;
+  refresh();
+}
+function handle(message: WorkerResponse) {
+  if (message.type === "progress") {
+    el("stage").textContent = message.stage;
+    el("detail").textContent = message.detail;
+    if (message.value === undefined) progress.removeAttribute("value");
+    else progress.value = message.value;
+  } else if (message.type === "error") {
+    error.textContent = message.message;
+    error.hidden = false;
+    stop();
+  } else {
+    output = new Blob([message.bytes], { type: "application/epub+zip" });
+    outputName = `${message.title.replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "Book"} - Parallel.epub`;
+    el("result-note").textContent = `${message.pairs} passage groups · ${message.gaps} unmatched groups. Check the preview before reading.`;
+    const preview = el("preview");
+    preview.replaceChildren();
+    for (const pair of message.preview) {
+      const row = document.createElement("div"); row.className = "preview-pair";
+      const a = document.createElement("p"); a.textContent = pair.source;
+      const b = document.createElement("p"); b.textContent = pair.target;
+      row.append(a, b); preview.append(row);
+    }
+    result.hidden = false;
+    stop();
+    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+create.addEventListener("click", async () => {
+  if (!files.source || !files.target || running) return;
+  running = true; error.hidden = true; result.hidden = true; status.hidden = false;
+  progress.removeAttribute("value");
+  el("stage").textContent = "Preparing…"; el("detail").textContent = "";
+  refresh();
+  try {
+    const [source, target] = await Promise.all([files.source.arrayBuffer(), files.target.arrayBuffer()]);
+    if (!running) return;
+    if (!worker) {
+      worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+      worker.onmessage = (e: MessageEvent<WorkerResponse>) => handle(e.data);
+      worker.onerror = e => {
+        error.textContent = e.message || "The processing worker stopped.";
+        error.hidden = false; worker?.terminate(); worker = undefined; stop();
+      };
+    }
+    worker.postMessage({ type: "run", source, target }, [source, target]);
+  } catch (e) { error.textContent = String(e); error.hidden = false; stop(); }
+});
+el("cancel").addEventListener("click", () => { worker?.terminate(); worker = undefined; stop(); });
+el("download").addEventListener("click", () => {
+  if (!output) return;
+  const url = URL.createObjectURL(output);
+  const link = document.createElement("a"); link.href = url; link.download = outputName; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+});
+refresh();

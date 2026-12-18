@@ -1,0 +1,22 @@
+{
+  "name": "tavu-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "sh scripts/build-wasm.sh",
+    "dev": "npm run wasm && vite --host 127.0.0.1",
+    "build": "npm run wasm && tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "sh scripts/test-rust.sh",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

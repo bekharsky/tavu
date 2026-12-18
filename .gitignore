@@ -1,0 +1,7 @@
+node_modules/
+dist/
+target/
+web/pkg/
+.tools/
+.DS_Store
+*.log

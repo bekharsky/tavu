@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="theme-color" content="#f5f2ea" />
+  <title>Tavu Web — Parallel Book Creator</title>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="Tavu Web home"><span class="mark" aria-hidden="true">▥</span><span>Tavu <small>Web</small></span></a>
+    <span class="header-note">Parallel Book Creator</span>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">EPUB WORKSHOP</p>
+      <h1>Read two languages<br /><em>in one book.</em></h1>
+      <p class="lead">Pair an original EPUB with its translation. Tavu matches the passages on your device and creates a bilingual book.</p>
+    </section>
+    <section class="workbench" aria-label="Create a parallel book">
+      <div class="section-head"><div><p class="eyebrow">01 / INPUT</p><h2>Choose your editions</h2></div><button id="sample" class="text-button" type="button">Try sample books ↗</button></div>
+      <div class="files">
+        <label class="file-card" id="source-card">
+          <input type="file" id="source" accept=".epub,application/epub+zip" />
+          <span class="file-icon" aria-hidden="true">Ⅰ</span>
+          <span class="file-title">Original</span>
+          <span class="file-name" id="source-name">Drop an EPUB or browse</span>
+          <span class="browse">Choose file</span>
+        </label>
+        <label class="file-card" id="target-card">
+          <input type="file" id="target" accept=".epub,application/epub+zip" />
+          <span class="file-icon second" aria-hidden="true">Ⅱ</span>
+          <span class="file-title">Translation</span>
+          <span class="file-name" id="target-name">Drop an EPUB or browse</span>
+          <span class="browse">Choose file</span>
+        </label>
+      </div>
+      <div class="actions">
+        <p class="privacy"><span aria-hidden="true">●</span> Books stay on this device.</p>
+        <button id="create" class="primary" type="button" disabled>Create book <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="status" class="status" hidden aria-live="polite">
+        <div class="status-line"><strong id="stage">Preparing…</strong><button id="cancel" class="text-button" type="button">Cancel</button></div>
+        <progress id="progress" max="1"></progress>
+        <p id="detail"></p>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+    <section id="result" class="result" hidden>
+      <div class="section-head"><div><p class="eyebrow">02 / OUTPUT</p><h2>Your book is ready</h2></div><button id="download" class="primary" type="button">Download EPUB ↓</button></div>
+      <p id="result-note"></p>
+      <h3>Passage preview</h3>
+      <div id="preview"></div>
+    </section>
+    <footer>Local processing · DRM-free EPUB files</footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

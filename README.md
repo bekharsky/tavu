@@ -1,0 +1,40 @@
+# Tavu Web
+
+A local-first parallel EPUB creator. Choose an original and its translation, match passages in the browser, preview the result, and download an EPUB. The books are never uploaded.
+
+## Run locally
+
+Requirements are Node.js 20+, Rust with the `wasm32-unknown-unknown` target, and `wasm-pack`.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-pack --locked
+npm ci
+npm run dev
+```
+
+Open the address printed by Vite. Try the included English–Finnish sample books first. The model downloads on first use and is cached by the browser where storage is available.
+
+```sh
+npm run build       # Rust WASM and static site in dist/
+npm test            # Rust unit tests
+npm run typecheck   # TypeScript checks, after building WASM
+npm exec vite -- preview
+```
+
+## Architecture
+
+- `crates/core` parses DRM-free EPUBs, segments text, performs banded monotonic alignment, and creates the output EPUB.
+- `web/src/worker.ts` runs the Rust WASM module and loads multilingual MiniLM through Transformers.js. It tries WebGPU when the adapter supports float16 and falls back to quantized CPU inference through ONNX Runtime WASM.
+- `web/src/main.ts` handles local files, progress, cancellation, preview, and download.
+- Model files come from Hugging Face at a pinned revision. The model is Apache-2.0 licensed. The browser may evict its cached files.
+
+The app can be served as static files. WebGPU availability depends on the browser and device. For best compatibility use a current Chrome, Edge, or Safari. Browser storage and network policies can affect model downloads.
+
+## Scope
+
+This first version accepts DRM-free EPUB files up to 128 MB each and 30,000 segments per edition. It exports text and chapter structure with italic translations. Images, original typography, and complex layouts are not preserved yet. Alignment is automatic and the preview shows the first eight matched groups. Long or substantially different editions may need manual correction, which is not yet available.
+
+## Browser smoke test
+
+Run the production preview on port 4173, then run `node scripts/smoke.mjs`. The test uses an installed Google Chrome and downloads the real model on first run. Set `TAVU_URL` to test another server.

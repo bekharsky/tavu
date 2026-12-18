@@ -1,0 +1,18 @@
+[package]
+name = "tavu-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+roxmltree = "0.20"
+scraper = { version = "0.23", default-features = false }
+unicode-segmentation = "1.12"
+percent-encoding = "2"
+zip = { version = "2.4", default-features = false, features = ["deflate"] }
+wasm-bindgen = "0.2"
+serde-wasm-bindgen = "0.6"
