@@ -26,7 +26,9 @@ The settings button controls paragraph length, font size, sequential or two-colu
 
 ## GitHub Pages
 
-The `Deploy Tavu Web to GitHub Pages` workflow builds the WASM module and static site on pushes to `main`. Set the repository's Pages source to **GitHub Actions**. The build uses relative URLs and can be served from a repository subdirectory.
+The source repository stays private. The public `bekharsky/tavu-web-pages` repository contains the generated site and serves it from the `main` branch with GitHub Pages. The Check workflow also uploads the static build as an artifact.
+
+Run `sh scripts/publish-pages.sh` to build and publish through your GitHub SSH access. The build uses relative URLs and supports repository subdirectories.
 
 ## Architecture
 
