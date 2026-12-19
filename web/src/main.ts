@@ -4,6 +4,7 @@ import "./about-navigation";
 import type { WorkerResponse } from "./types";
 import { closeReader, openReader } from "./reader";
 import { bookOptions, settingsEnabled } from "./settings";
+import { fitFileName } from "./file-name";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const create = el<HTMLButtonElement>("create");
@@ -22,6 +23,17 @@ let runId = 0;
 let output: Blob | undefined;
 let outputName = "parallel.epub";
 
+function updateFileName(slot: Slot) {
+  const name = files[slot]?.name;
+  const label = el(`${slot}-name`);
+  if (name) fitFileName(label, name);
+  else {
+    label.textContent = "Drop an EPUB or browse";
+    label.removeAttribute("title");
+  }
+  el<HTMLInputElement>(slot).setAttribute("aria-label", `${slot === "source" ? "Original" : "Translation"}${name ? `: ${name}` : ""}`);
+}
+
 function refresh() {
   create.disabled = running || !files.source || !files.target;
   create.textContent = output ? "Make again" : "Create book";
@@ -31,10 +43,17 @@ function refresh() {
   settingsEnabled(!running);
   for (const slot of slots) {
     el<HTMLInputElement>(slot).disabled = running;
-    el(`${slot}-name`).textContent = files[slot]?.name ?? "Drop an EPUB or browse";
+    updateFileName(slot);
     el(`${slot}-card`).classList.toggle("selected", !!files[slot]);
   }
 }
+const cardResize = new ResizeObserver(entries => {
+  for (const entry of entries) {
+    const slot = slots.find(s => el(`${s}-card`) === entry.target);
+    if (slot && files[slot]) updateFileName(slot);
+  }
+});
+slots.forEach(slot => cardResize.observe(el(`${slot}-card`)));
 function resetResult() {
   output = undefined;
   result.hidden = true;
