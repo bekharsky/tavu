@@ -654,8 +654,14 @@ fn translation_markup(
         }
         let mut cursor = 0;
         let mut from = None;
-        for i in start..=*group.last()? {
-            let text = &target.segments[i].text;
+        for (offset_index, segment) in target
+            .segments
+            .get(start..=*group.last()?)?
+            .iter()
+            .enumerate()
+        {
+            let i = start + offset_index;
+            let text = &segment.text;
             let offset = markup.text.get(cursor..)?.find(text)? + cursor;
             if !markup.text[cursor..offset].trim().is_empty() {
                 return None;
