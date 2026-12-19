@@ -2,6 +2,9 @@ import aboutMarkup from "../about/index.html?raw";
 
 const home = new URL("./", location.href);
 const about = new URL("./about/", home);
+// Keep the icon URL stable when history changes the document URL.
+const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+if (icon) icon.href = icon.href;
 const creator = document.querySelector<HTMLElement>("main")!;
 const aboutLink = document.querySelector<HTMLAnchorElement>("footer a")!;
 let page: HTMLElement | undefined;
