@@ -9,6 +9,8 @@
   --ink: #242d34;
   --muted: #59636a;
   --accent: #a7492c;
+  --focus-ring: #527765;
+  --focus-halo: #52776530;
   --line: #d6d1c5;
   --page: #f5f2ea;
   --glow-warm: #ead8c7;
@@ -41,6 +43,8 @@
   --ink: #e7e9e9;
   --muted: #b1bac1;
   --accent: #efa887;
+  --focus-ring: #a9d2b9;
+  --focus-halo: #a9d2b930;
   --line: #42494e;
   --page: #181c20;
   --glow-warm: #302724;
@@ -77,7 +81,14 @@ body {
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-button:focus-visible, a:focus-visible, .file-card:focus-within { outline: 3px solid var(--accent); outline-offset: 4px; }
+:where(button, a, input):focus-visible,
+.file-card:has(input:focus-visible),
+.choices label:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--focus-halo);
+}
+.file-card input:focus-visible, .choices input:focus-visible { outline: none; box-shadow: none; }
 .masthead {
   width: var(--shell);
   margin: 0 auto;
@@ -149,7 +160,7 @@ h1, h2 { font-size: clamp(24px, 3vw, 33px); letter-spacing: -.045em; margin: 0; 
   transition: background .16s, border-color .16s;
   text-align: center;
 }
-.file-card:hover, .file-card.dragging { border-color: var(--accent); background: var(--hover); }
+.file-card:hover, .file-card.dragging { border-color: var(--focus-ring); background: var(--control); }
 .file-card.selected { border-style: solid; border-color: #839488; }
 .file-card input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file-icon { display: grid; place-items: center; background: var(--icon-bg); color: var(--icon-ink); border-radius: 12px; width: 42px; height: 42px; }
@@ -204,7 +215,6 @@ progress { display: block; width: 100%; height: 8px; margin: 10px 0; accent-colo
 }
 .reader-colors input:checked { background: var(--button); border-color: var(--button); }
 .reader-colors input:checked::before { background: var(--button-ink); transform: translateX(16px); }
-.reader-colors input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .reader-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 10px; }
 .reader-tools button { border: 1px solid transparent; background: var(--control); color: var(--selected-ink); border-radius: 10px; width: 44px; height: 44px; font-size: 20px; }
 .reader-tools button:hover:not(:disabled) { background: var(--control-hover); }
@@ -236,7 +246,6 @@ dialog p { color: var(--muted); line-height: 1.5; }
 .choices label { position: relative; cursor: pointer; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; background: var(--card); }
 .choices input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .choices label:has(input:checked) { background: var(--selected); border-color: #829585; color: var(--selected-ink); }
-.choices label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .settings-footer { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .settings-footer button:disabled { opacity: .45; text-decoration: none; }
 @media (max-width: 600px) {

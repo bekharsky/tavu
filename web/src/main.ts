@@ -32,6 +32,7 @@ function updateFileName(slot: Slot) {
     label.removeAttribute("title");
   }
   el<HTMLInputElement>(slot).setAttribute("aria-label", `${slot === "source" ? "Original" : "Translation"}${name ? `: ${name}` : ""}`);
+  el(`${slot}-card`).querySelector(".browse")!.textContent = name ? "Replace file" : "Choose file";
 }
 
 function refresh() {
