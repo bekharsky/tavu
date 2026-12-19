@@ -40,7 +40,7 @@ The app can be served as static files. WebGPU availability depends on the browse
 
 ## Scope
 
-Tavu accepts DRM-free EPUB files up to 128 MB each and 30,000 segments per edition. It exports aligned chapters in two columns or sequentially, preserving the original cover, supported images, tables, lists, stanzas, and common inline markup. Equal emphasis retains supported typography from both editions. Pagination attempts to keep each pair together. EPUB 3 navigation and EPUB 2 NCX labels are used for chapter titles. Complex layouts are not fully preserved. Alignment is automatic. Sentence highlighting follows the available alignment groups and may highlight multiple sentences for split or merged passages. Long or substantially different editions may need manual correction, which is not yet available.
+Tavu accepts DRM-free EPUB files up to 128 MB each and 30,000 segments per edition. It exports aligned chapters in two columns or sequentially, preserving the original cover, supported images, tables, lists, stanzas, and common inline markup. Equal emphasis applies the original edition’s supported typography to both columns. Inline styling is projected onto translated words approximately. Pagination attempts to keep each pair together. EPUB 3 navigation and EPUB 2 NCX labels are used for chapter titles. Complex layouts are not fully preserved. Alignment is automatic. Sentence highlighting follows the available alignment groups and may highlight multiple sentences for split or merged passages. Long or substantially different editions may need manual correction, which is not yet available.
 
 ## Browser smoke test
 

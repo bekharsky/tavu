@@ -117,6 +117,66 @@ fn index(
 }
 
 impl Markup {
+    /// Apply the original block's typography to translated text. Inline ranges
+    /// are projected to word boundaries because translations have different lengths.
+    pub(crate) fn project_typography(html: &str, translation: &str) -> Option<String> {
+        let markup = Self::new(html, None, true)?;
+        let translated = translation.split_whitespace().collect::<Vec<_>>().join(" ");
+        if translated.is_empty() || markup.text.is_empty() {
+            return None;
+        }
+        let source_words: Vec<_> = markup.text.unicode_word_indices().map(|(i, _)| i).collect();
+        let target_words: Vec<_> = translated.unicode_word_indices().map(|(i, _)| i).collect();
+        if source_words.is_empty() || target_words.is_empty() {
+            return None;
+        }
+        let boundary = |pos: usize| {
+            if pos == 0 {
+                return 0;
+            }
+            if pos >= markup.text.len() {
+                return translated.len();
+            }
+            let count = source_words.partition_point(|&start| start < pos);
+            let index = (count * target_words.len() + source_words.len() / 2) / source_words.len();
+            target_words.get(index).copied().unwrap_or(translated.len())
+        };
+        fn project(node: &Element, text: &str, boundary: &impl Fn(usize) -> usize) -> String {
+            let start = boundary(node.start);
+            let end = boundary(node.end);
+            if start >= end {
+                return String::new();
+            }
+            let mut body = String::new();
+            let mut cursor = start;
+            for item in &node.content {
+                if let Content::Element(child) = item {
+                    let child_start = boundary(child.start);
+                    let child_end = boundary(child.end);
+                    if child_start >= child_end {
+                        continue;
+                    }
+                    body.push_str(&escape(&text[cursor..child_start]));
+                    body.push_str(&project(child, text, boundary));
+                    cursor = child_end;
+                }
+            }
+            body.push_str(&escape(&text[cursor..end]));
+            // Links and annotations refer to the original edition only.
+            if matches!(node.name.as_str(), "a" | "ruby" | "rt" | "rp") {
+                return body;
+            }
+            let attrs: String = node
+                .attributes
+                .iter()
+                .filter(|(key, _)| matches!(key.as_str(), "class" | "style"))
+                .map(|(key, value)| format!(r#" {key}="{}""#, escape(value)))
+                .collect();
+            format!("<{}{attrs}>{body}</{}>", node.name, node.name)
+        }
+        Some(project(&markup.root, &translated, &boundary))
+    }
+
     pub(crate) fn new(html: &str, expected: Option<&str>, web: bool) -> Option<Self> {
         let doc = roxmltree::Document::parse(html).ok()?;
         let mut text = String::new();

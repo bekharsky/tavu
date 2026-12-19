@@ -445,7 +445,7 @@ pub fn render_book(
         if !translated.is_empty() {
             body.push_str(&format!(
                 "<p class=\"translation\">{}</p>\n",
-                translated.join(" ")
+                escape_xml(&translated.join(" "))
             ));
             translated.clear();
         }
@@ -486,11 +486,7 @@ pub fn render_book(
                 .iter()
                 .map(|&i| escape_xml(&source.segments[i].text)),
         );
-        translated.extend(
-            pair.target
-                .iter()
-                .map(|&i| escape_xml(&target.segments[i].text)),
-        );
+        translated.extend(pair.target.iter().map(|&i| target.segments[i].text.clone()));
     }
     flush(
         &mut chapters[chapter],
@@ -603,80 +599,6 @@ pub fn render_with_options(
     .map_err(js_error)
 }
 
-// Translation markup belongs to a different EPUB. Remove its anchors and
-// images before combining it with the original's package.
-fn clean_translation_markup(html: &str) -> Option<String> {
-    let doc = roxmltree::Document::parse(html).ok()?;
-    let mut removals = Vec::new();
-    for node in doc.descendants().filter(|n| n.is_element()) {
-        if node.has_tag_name("img") {
-            removals.push(node.range());
-            continue;
-        }
-        for attr in node
-            .attributes()
-            .filter(|a| matches!(a.name(), "id" | "href"))
-        {
-            removals.push(attr.range());
-        }
-    }
-    removals.sort_by_key(|r| r.start);
-    let mut result = html.to_owned();
-    for range in removals.into_iter().rev() {
-        result.replace_range(range, "");
-    }
-    Some(result)
-}
-
-fn translation_markup(
-    target: &Book,
-    rendition: &rendition::Rendition,
-    indices: &[usize],
-) -> Option<String> {
-    let mut result = String::new();
-    for group in indices.chunk_by(|a, b| {
-        let (a, b) = (&target.segments[*a], &target.segments[*b]);
-        a.chapter == b.chapter && a.paragraph == b.paragraph
-    }) {
-        let first = &target.segments[*group.first()?];
-        let html = rendition
-            .chapters
-            .get(first.chapter)?
-            .blocks
-            .get(&first.paragraph)?;
-        let mut markup = markup::Markup::new(html, None, true)?;
-        let mut start = *group.first()?;
-        while start > 0
-            && target.segments[start - 1].chapter == first.chapter
-            && target.segments[start - 1].paragraph == first.paragraph
-        {
-            start -= 1;
-        }
-        let mut cursor = 0;
-        let mut from = None;
-        for (offset_index, segment) in target
-            .segments
-            .get(start..=*group.last()?)?
-            .iter()
-            .enumerate()
-        {
-            let i = start + offset_index;
-            let text = &segment.text;
-            let offset = markup.text.get(cursor..)?.find(text)? + cursor;
-            if !markup.text[cursor..offset].trim().is_empty() {
-                return None;
-            }
-            if i == group[0] {
-                from = Some(offset);
-            }
-            cursor = offset + text.len();
-        }
-        let (from, to) = markup.grapheme_range(from?, cursor)?;
-        result.push_str(&clean_translation_markup(&markup.render(from, to)?)?);
-    }
-    Some(result)
-}
-
 // In a parallel layout, illustrations occupy the full page width between rows.
 // Move images embedded in prose out of the source cell while keeping their order.
 fn separate_illustrations(html: &str) -> (String, String, String) {
@@ -726,7 +648,7 @@ fn append_pair(
     source: &[usize],
     target: &[usize],
     columns: bool,
-    formatted: Option<&str>,
+    equal_emphasis: bool,
 ) {
     let indices = |values: &[usize]| {
         values
@@ -756,6 +678,11 @@ fn append_pair(
     if columns {
         body.push_str("</td><td>");
     }
+    let formatted = if equal_emphasis && !translated.is_empty() {
+        markup::Markup::project_typography(&original, &translated.join(" "))
+    } else {
+        None
+    };
     if let Some(markup) = formatted {
         body.push_str(&format!(
             r#"<div class="translation" lang="{language}">{markup}</div>"#
@@ -763,7 +690,7 @@ fn append_pair(
     } else if !translated.is_empty() {
         body.push_str(&format!(
             r#"<p class="translation" lang="{language}">{}</p>"#,
-            translated.join(" ")
+            escape_xml(&translated.join(" "))
         ));
     }
     if columns {
@@ -820,23 +747,12 @@ pub fn render_rich_with_editions(
     target: &Book,
     pairs: &[Pair],
     source_bytes: &[u8],
-    target_bytes: Option<&[u8]>,
+    _target_bytes: Option<&[u8]>,
     identifier: &str,
     modified: &str,
     options: RenderOptions,
 ) -> Result<Vec<u8>, String> {
     let rendition = rendition::read_rendition(source_bytes)?;
-    let target_rendition = if options.equal_translation {
-        target_bytes.map(rendition::read_rendition).transpose()?
-    } else {
-        None
-    };
-    let formatted_translation = |indices: &[usize]| {
-        if indices.is_empty() {
-            return None;
-        }
-        translation_markup(target, target_rendition.as_ref()?, indices)
-    };
     if rendition.chapters.len() != source.chapters.len() {
         return Err("Source rendition does not match".into());
     }
@@ -922,11 +838,11 @@ pub fn render_rich_with_editions(
                 .unwrap()
                 .target
                 .extend_from_slice(&pair.target);
-            groups.last_mut().unwrap().translated.extend(
-                pair.target
-                    .iter()
-                    .map(|&i| escape_xml(&target.segments[i].text)),
-            );
+            groups
+                .last_mut()
+                .unwrap()
+                .translated
+                .extend(pair.target.iter().map(|&i| target.segments[i].text.clone()));
         }
     }
     if si != source.segments.len() || ti != target.segments.len() {
@@ -987,7 +903,6 @@ pub fn render_rich_with_editions(
             })();
             if let Some(slices) = slices {
                 for (original, piece) in slices.iter().zip(&pieces) {
-                    let formatted = formatted_translation(&piece.target);
                     append_pair(
                         &mut bodies[chapter],
                         original,
@@ -996,7 +911,7 @@ pub fn render_rich_with_editions(
                         &piece.source,
                         &piece.target,
                         options.columns,
-                        formatted.as_deref(),
+                        options.equal_translation,
                     );
                 }
             } else {
@@ -1012,7 +927,6 @@ pub fn render_rich_with_editions(
                     .iter()
                     .flat_map(|g| g.target.iter().copied())
                     .collect();
-                let formatted = formatted_translation(&target_indices);
                 append_pair(
                     &mut bodies[chapter],
                     html,
@@ -1021,7 +935,7 @@ pub fn render_rich_with_editions(
                     &source_indices,
                     &target_indices,
                     options.columns,
-                    formatted.as_deref(),
+                    options.equal_translation,
                 );
             }
         }
@@ -1140,7 +1054,7 @@ mod tests {
     }
 
     #[test]
-    fn equal_emphasis_preserves_translation_typography_and_slices() {
+    fn equal_emphasis_uses_original_typography_and_ignores_translation_styles() {
         let edition = |html: &str, css: &str| {
             pack_epub(&Package {
                 title: "Test".into(),
@@ -1161,7 +1075,10 @@ mod tests {
             })
             .unwrap()
         };
-        let source_bytes = edition("<p>First sentence.</p><p>Second sentence.</p>", "");
+        let source_bytes = edition(
+            r#"<h2 class="center">First sentence.</h2><p>Second <em>sentence.</em></p>"#,
+            ".center{text-align:center;font-weight:bold}",
+        );
         let target_bytes = edition(
             r#"<p id="foreign" class="accent">First <em>sentence.</em> Second <strong style="text-decoration:underline;position:absolute">sentence.</strong></p>"#,
             ".accent{font-weight:bold;font-style:italic;position:absolute}",
@@ -1198,13 +1115,14 @@ mod tests {
             .filter(|n| n.attribute("class") == Some("translation"))
             .collect();
         assert_eq!(translations.len(), 2);
-        assert!(translations.iter().all(|n| n.descendants().any(|e| e
-            .attribute("style")
-            .is_some_and(|s| s.contains("font-weight:bold")))));
-        assert!(doc
+        assert!(translations[0].descendants().any(|e| e.has_tag_name("h2")
+            && e.attribute("style").is_some_and(
+                |s| s.contains("text-align:center") && s.contains("font-weight:bold")
+            )));
+        assert!(translations[1]
             .descendants()
-            .any(|n| n.has_tag_name("em") && n.text().is_some_and(|s| s.trim() == "sentence.")));
-        assert!(chapter.contains("text-decoration:underline"));
+            .any(|e| e.has_tag_name("em") && e.text().is_some_and(|s| s.trim() == "sentence.")));
+        assert!(!chapter.contains("text-decoration:underline"));
         assert!(!chapter.contains("position:absolute"));
         assert!(!chapter.contains("id=\"foreign\""));
     }
@@ -1226,7 +1144,7 @@ mod tests {
             &[0],
             &[0],
             true,
-            None,
+            false,
         );
         assert!(row.find("</table>").unwrap() < row.find("<figure").unwrap());
         assert_eq!(row.matches("<img ").count(), 1);
