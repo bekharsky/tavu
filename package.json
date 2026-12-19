@@ -12,11 +12,15 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.8.1"
+    "@huggingface/transformers": "3.8.1",
+    "epubjs": "^0.3.93"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
+  },
+  "overrides": {
+    "@xmldom/xmldom": "0.9.12"
   }
 }

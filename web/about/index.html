@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/png" href="../tavu-icon.png" />
+  <meta name="theme-color" content="#f5f2ea" />
+  <script>
+    try {
+      const theme = localStorage.getItem("tavu.theme");
+      document.documentElement.dataset.theme = theme === "light" || theme === "dark" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch { document.documentElement.dataset.theme = "light"; }
+  </script>
+  <title>About Tavu</title>
+</head>
+<body>
+  <header class="masthead">
+    <div class="identity">
+      <a class="brand" href="../" aria-label="Tavu home">
+        <img class="mark" src="../tavu-icon.png" alt="" width="42" height="42" />
+        <span class="brand-labels"><span>Tavu</span><span class="header-note">Parallel Book Creator</span></span>
+      </a>
+    </div>
+    <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch to dark theme"><span class="theme-icon" aria-hidden="true"></span></button>
+  </header>
+  <main>
+    <article class="about-page">
+      <a class="back-link" href="../">← Back to creator</a>
+      <h1>About Tavu</h1>
+      <p class="about-lead">Read a book in two languages, with each passage paired with its translation.</p>
+      <h2>What is Tavu?</h2>
+      <p>Tavu creates a parallel EPUB from two editions of the same book. It matches passages across languages so you can follow the original and translation together.</p>
+      <h2>Who is it for?</h2>
+      <p>Language learners can read the original and check a translation when needed. Translators and readers comparing editions can follow corresponding passages in one book.</p>
+      <h2>How does it work?</h2>
+      <ol>
+        <li>Choose an original EPUB and its translation.</li>
+        <li>Choose the layout and text settings, then create the book.</li>
+        <li>Read it in the browser or download the EPUB for your reader.</li>
+      </ol>
+      <h2>Where do my books go?</h2>
+      <p>Book processing happens on your device. The language model downloads on first use and may be cached by your browser. Tavu accepts DRM-free EPUB files.</p>
+      <h2>How accurate is the matching?</h2>
+      <p>Matching is automatic. Different editions can omit or rearrange passages, so some matches may need a closer look. Select a sentence in the reader to see its corresponding passage.</p>
+    </article>
+  </main>
+  <script type="module" src="../src/about.ts"></script>
+</body>
+</html>

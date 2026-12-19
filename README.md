@@ -1,6 +1,6 @@
 # Tavu Web
 
-A local-first parallel EPUB creator. Choose an original and its translation, match passages in the browser, preview the result, and download an EPUB. The books are never uploaded.
+A local-first parallel EPUB creator. Choose an original and its translation, match passages in the browser, read the result with linked sentence highlighting, and download an EPUB. The books are never uploaded.
 
 ## Run locally
 
@@ -22,19 +22,30 @@ npm run typecheck   # TypeScript checks, after building WASM
 npm exec vite -- preview
 ```
 
+The settings button controls paragraph length, font size, sequential or two-column layout, and translation emphasis. Two columns and Equal emphasis are the defaults. Switching to two columns selects Equal emphasis, which can then be changed. Choices are saved in the browser and apply to the next generated EPUB.
+
+## GitHub Pages
+
+The `Deploy Tavu Web to GitHub Pages` workflow builds the WASM module and static site on pushes to `main`. Set the repository's Pages source to **GitHub Actions**. The build uses relative URLs and can be served from a repository subdirectory.
+
 ## Architecture
 
-- `crates/core` parses DRM-free EPUBs, segments text, performs banded monotonic alignment, and creates the output EPUB.
+- `crates/core` parses DRM-free EPUBs, segments text, performs banded monotonic alignment, and creates the output EPUB. The macOS app also links this crate for alignment and EPUB packaging. Its native importers and text segmentation remain in Swift.
 - `web/src/worker.ts` runs the Rust WASM module and loads multilingual MiniLM through Transformers.js. It tries WebGPU when the adapter supports float16 and falls back to quantized CPU inference through ONNX Runtime WASM.
-- `web/src/main.ts` handles local files, progress, cancellation, preview, and download.
+- `web/src/main.ts` handles local files, progress, cancellation, and download.
+- `web/src/reader.ts` opens the generated EPUB with epub.js and highlights aligned passages when a sentence is selected.
 - Model files come from Hugging Face at a pinned revision. The model is Apache-2.0 licensed. The browser may evict its cached files.
 
 The app can be served as static files. WebGPU availability depends on the browser and device. For best compatibility use a current Chrome, Edge, or Safari. Browser storage and network policies can affect model downloads.
 
 ## Scope
 
-This first version accepts DRM-free EPUB files up to 128 MB each and 30,000 segments per edition. It exports text and chapter structure with italic translations. Images, original typography, and complex layouts are not preserved yet. Alignment is automatic and the preview shows the first eight matched groups. Long or substantially different editions may need manual correction, which is not yet available.
+Tavu accepts DRM-free EPUB files up to 128 MB each and 30,000 segments per edition. It exports aligned chapters in two columns or sequentially, preserving the original cover, supported images, tables, lists, stanzas, and common inline markup. Equal emphasis retains supported typography from both editions. Pagination attempts to keep each pair together. EPUB 3 navigation and EPUB 2 NCX labels are used for chapter titles. Complex layouts are not fully preserved. Alignment is automatic. Sentence highlighting follows the available alignment groups and may highlight multiple sentences for split or merged passages. Long or substantially different editions may need manual correction, which is not yet available.
 
 ## Browser smoke test
 
 Run the production preview on port 4173, then run `node scripts/smoke.mjs`. The test uses an installed Google Chrome and downloads the real model on first run. Set `TAVU_URL` to test another server.
+
+## macOS integration
+
+The macOS repository vendors a snapshot of `crates/core` and its lockfile so it can build independently. After changing the core, run `scripts/sync-tavu-core.sh /path/to/tavu-web` from the macOS repository, then run its tests. The snapshot includes the Rust test fixtures.

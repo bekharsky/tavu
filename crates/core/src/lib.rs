@@ -1,10 +1,15 @@
+mod markup;
+mod native_alignment;
+mod package;
+mod rendition;
+pub use package::{pack_epub, Package, PackageAsset, PackageChapter};
 use percent_encoding::percent_decode_str;
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
-use std::io::{Cursor, Read, Write};
+use std::io::{Cursor, Read};
 use unicode_segmentation::UnicodeSegmentation;
 use wasm_bindgen::prelude::*;
-use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
+use zip::ZipArchive;
 
 const MAX_ARCHIVE: usize = 128 * 1024 * 1024;
 const MAX_ENTRY: u64 = 32 * 1024 * 1024;
@@ -14,6 +19,10 @@ const MAX_SEGMENTS: usize = 30_000;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Book {
     pub title: String,
+    #[serde(default)]
+    pub author: Option<String>,
+    #[serde(default)]
+    pub publisher: Option<String>,
     pub language: String,
     pub chapters: Vec<String>,
     pub segments: Vec<Segment>,
@@ -111,6 +120,8 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
             .to_owned()
     };
     let title = metadata("title");
+    let author = Some(metadata("creator")).filter(|s| !s.is_empty());
+    let publisher = Some(metadata("publisher")).filter(|s| !s.is_empty());
     let language = metadata("language");
     let base = opf_path.rsplit_once('/').map(|v| v.0).unwrap_or("");
     let manifest: std::collections::HashMap<_, _> = doc
@@ -132,9 +143,8 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
     if spine.is_empty() {
         return Err("EPUB has no reading order".into());
     }
-    let blocks = Selector::parse("body h1, body h2, body h3, body h4, body h5, body h6, body p, body li, body blockquote, body pre").unwrap();
-    let body_selector = Selector::parse("body").unwrap();
-    let skip = Selector::parse("script, style, nav, rt, rp").unwrap();
+    let navigation_titles = rendition::navigation_titles(&mut zip, &doc, base);
+    let images_selector = Selector::parse("img, image").unwrap();
     let mut chapters = Vec::new();
     let mut segments = Vec::new();
     let mut paragraph = 0;
@@ -178,43 +188,28 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
             }
             paragraph += 1;
         };
-        let mut found = false;
-        for block in parsed.select(&blocks) {
-            // Nested paragraphs are processed separately to avoid duplicate text.
-            if block.select(&blocks).next().is_some() {
-                continue;
-            }
+        for block in rendition::reading_blocks(&parsed) {
             let tag = block.value().name();
             let kind = if tag.starts_with('h') {
                 "heading"
             } else {
                 "body"
             };
-            let text = block.text().collect::<String>();
-            let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-            if text.is_empty() {
-                continue;
-            }
-            found = true;
+            let text = rendition::plain_text(block);
             if kind == "heading" && chapter_title.is_empty() {
                 chapter_title = text.chars().take(100).collect();
             }
             add_block(text, kind);
         }
-        if !found {
-            if let Some(body) = parsed.select(&body_selector).next() {
-                // Remove non-reading elements before falling back to body text.
-                if body.select(&skip).next().is_none() {
-                    add_block(body.text().collect::<String>(), "body");
+        let has_images = parsed.select(&images_selector).next().is_some();
+        if !chapter_segments.is_empty() || has_images {
+            chapters.push(navigation_titles.get(&path).cloned().unwrap_or_else(|| {
+                if chapter_title.is_empty() {
+                    format!("Chapter {}", chapter + 1)
+                } else {
+                    chapter_title
                 }
-            }
-        }
-        if !chapter_segments.is_empty() {
-            chapters.push(if chapter_title.is_empty() {
-                format!("Chapter {}", chapter + 1)
-            } else {
-                chapter_title
-            });
+            }));
             segments.extend(chapter_segments);
             if segments.len() > MAX_SEGMENTS {
                 return Err("Book exceeds 30,000 segments".into());
@@ -225,6 +220,8 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
         return Err("No readable text. DRM-protected EPUBs are not supported.".into());
     }
     Ok(Book {
+        author,
+        publisher,
         title: if title.is_empty() {
             "Untitled".into()
         } else {
@@ -274,8 +271,72 @@ fn same_paragraph(book: &Book, start: usize, len: usize) -> bool {
             }))
 }
 
-// The dynamic-programming grid includes the terminal column m.
-#[allow(clippy::needless_range_loop)]
+// Four score rows suffice for steps of at most three source segments.
+#[allow(clippy::too_many_arguments)]
+fn align_grid(
+    n: usize,
+    m: usize,
+    radius: usize,
+    source_span: impl Fn(usize, usize) -> bool,
+    target_span: impl Fn(usize, usize) -> bool,
+    score: impl Fn(usize, usize, usize, usize) -> f32,
+    mut tick: impl FnMut(usize) -> bool,
+) -> Result<Vec<Pair>, String> {
+    let width = (m + 1).min(2 * radius + 1);
+    let centers: Vec<usize> = (0..=n).map(|i| i * m / n).collect();
+    let offsets: Vec<usize> = centers.iter().map(|c| c.saturating_sub(radius)).collect();
+    let mut scores = vec![f32::NEG_INFINITY; 4 * width];
+    let mut trace = vec![u8::MAX; (n + 1) * width];
+    scores[0] = 0.0;
+    let steps = [(1, 1), (1, 2), (2, 1), (1, 3), (3, 1), (1, 0), (0, 1)];
+    for i in 0..=n {
+        if i % 16 == 0 && !tick(i) {
+            return Err("Alignment cancelled".into());
+        }
+        for j in offsets[i]..=m.min(centers[i] + radius) {
+            let at = (i % 4) * width + j - offsets[i];
+            let current = scores[at];
+            scores[at] = f32::NEG_INFINITY;
+            if !current.is_finite() {
+                continue;
+            }
+            for (step, &(a, b)) in steps.iter().enumerate() {
+                let ni = i + a;
+                let nj = j + b;
+                if ni > n || nj > m || nj < offsets[ni] || nj > centers[ni] + radius {
+                    continue;
+                }
+                if a > 1 && !source_span(i, a) || b > 1 && !target_span(j, b) {
+                    continue;
+                }
+                let value = current + score(i, j, a, b);
+                let next = (ni % 4) * width + nj - offsets[ni];
+                if value > scores[next] {
+                    scores[next] = value;
+                    trace[ni * width + nj - offsets[ni]] = step as u8;
+                }
+            }
+        }
+    }
+    let mut result = Vec::new();
+    let (mut i, mut j) = (n, m);
+    while i != 0 || j != 0 {
+        if j < offsets[i] || j > centers[i] + radius {
+            return Err("Alignment left the search band".into());
+        }
+        let step = trace[i * width + j - offsets[i]] as usize;
+        let &(a, b) = steps.get(step).ok_or("Could not align these editions")?;
+        result.push(Pair {
+            source: (i - a..i).collect(),
+            target: (j - b..j).collect(),
+        });
+        i -= a;
+        j -= b;
+    }
+    result.reverse();
+    Ok(result)
+}
+
 pub fn align_books(
     source: &Book,
     target: &Book,
@@ -302,75 +363,31 @@ pub fn align_books(
     }
     let sn = span_norms(sv, n, dim);
     let tn = span_norms(tv, m, dim);
-    // A band around the proportional position keeps memory bounded for novels.
-    let radius = 48usize;
-    let width = 2 * radius + 1;
-    let centers: Vec<usize> = (0..=n).map(|i| i * m / n).collect();
-    let offsets: Vec<usize> = centers.iter().map(|c| c.saturating_sub(radius)).collect();
-    let mut scores = vec![f32::NEG_INFINITY; (n + 1) * width];
-    let mut trace = vec![u8::MAX; (n + 1) * width];
-    scores[0] = 0.0;
-    let steps = [(1, 1), (1, 2), (2, 1), (1, 3), (3, 1), (1, 0), (0, 1)];
-    for i in 0..=n {
-        for j in offsets[i]..=m.min(centers[i] + radius) {
-            let at = i * width + j - offsets[i];
-            let current = scores[at];
-            if !current.is_finite() {
-                continue;
+    align_grid(
+        n,
+        m,
+        48,
+        |i, a| same_paragraph(source, i, a),
+        |j, b| same_paragraph(target, j, b),
+        |i, j, a, b| {
+            if a == 0 || b == 0 {
+                return -0.20;
             }
-            for (step, &(a, b)) in steps.iter().enumerate() {
-                let ni = i + a;
-                let nj = j + b;
-                if ni > n || nj > m || nj < offsets[ni] || nj > centers[ni] + radius {
-                    continue;
-                }
-                if a > 1 && !same_paragraph(source, i, a) {
-                    continue;
-                }
-                if b > 1 && !same_paragraph(target, j, b) {
-                    continue;
-                }
-                let score = if a == 0 || b == 0 {
-                    -0.20
-                } else {
-                    let denominator = sn[i][a] * tn[j][b];
-                    let similarity = if denominator > 0.0 {
-                        dot_span(sv, i, a, tv, j, b, dim) / denominator
-                    } else {
-                        0.0
-                    };
-                    let heading_penalty = if source.segments[i].kind != target.segments[j].kind {
-                        0.12
-                    } else {
-                        0.0
-                    };
-                    similarity - 0.35 - (a + b - 2) as f32 * 0.045 - heading_penalty
-                };
-                let next = ni * width + nj - offsets[ni];
-                if current + score > scores[next] {
-                    scores[next] = current + score;
-                    trace[next] = step as u8;
-                }
-            }
-        }
-    }
-    let mut result = Vec::new();
-    let (mut i, mut j) = (n, m);
-    while i != 0 || j != 0 {
-        if j < offsets[i] || j > centers[i] + radius {
-            return Err("Alignment left the search band".into());
-        }
-        let step = trace[i * width + j - offsets[i]] as usize;
-        let &(a, b) = steps.get(step).ok_or("Could not align these editions")?;
-        result.push(Pair {
-            source: (i - a..i).collect(),
-            target: (j - b..j).collect(),
-        });
-        i -= a;
-        j -= b;
-    }
-    result.reverse();
-    Ok(result)
+            let denominator = sn[i][a] * tn[j][b];
+            let similarity = if denominator > 0.0 {
+                dot_span(sv, i, a, tv, j, b, dim) / denominator
+            } else {
+                0.0
+            };
+            let penalty = if source.segments[i].kind != target.segments[j].kind {
+                0.12
+            } else {
+                0.0
+            };
+            similarity - 0.35 - (a + b - 2) as f32 * 0.045 - penalty
+        },
+        |_| true,
+    )
 }
 
 fn escape_xml(s: &str) -> String {
@@ -399,7 +416,7 @@ pub fn render_book(
     {
         return Err("Invalid EPUB metadata".into());
     }
-    let identifier = escape_xml(identifier);
+    let identifier = identifier.to_owned();
     if source.chapters.is_empty() || source.segments.is_empty() {
         return Err("Empty source book".into());
     }
@@ -484,54 +501,16 @@ pub fn render_book(
     if seen_source.iter().any(|v| !v) || seen_target.iter().any(|v| !v) {
         return Err("Incomplete alignment".into());
     }
-    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
-    let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
-    let compressed = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    let mut write = |name: &str, data: &str, options: SimpleFileOptions| -> Result<(), String> {
-        zip.start_file(name, options).map_err(|e| e.to_string())?;
-        zip.write_all(data.as_bytes()).map_err(|e| e.to_string())
+    let package = Package {
+        title: format!("{} — Parallel", source.title), language: source.language.clone(),
+        author: source.author.clone(), publisher: source.publisher.clone(), translation_language: Some(target.language.clone()),
+        identifier, modified: modified.into(),
+        stylesheet: ".source{margin:.5em 0 .15em}.translation{font-style:italic;opacity:.8;margin:.15em 0 .8em}h2{break-after:avoid}img{max-width:100%;height:auto}figure{break-inside:avoid}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #999;padding:.3em}".into(),
+        chapters: chapters.into_iter().zip(&source.chapters).map(|(html, title)| PackageChapter {
+            title: title.clone(), html, include_in_navigation: true
+        }).collect(), assets: vec![], cover: None,
     };
-    write("mimetype", "application/epub+zip", stored)?;
-    write(
-        "META-INF/container.xml",
-        r#"<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#,
-        compressed,
-    )?;
-    let title = escape_xml(&source.title);
-    let lang = if source.language.is_empty() {
-        "und".to_owned()
-    } else {
-        escape_xml(&source.language)
-    };
-    let mut manifest = String::new();
-    let mut spine = String::new();
-    let mut nav = String::new();
-    for (i, body) in chapters.iter().enumerate() {
-        let label = escape_xml(&source.chapters[i]);
-        let name = format!("chapter-{i}.xhtml");
-        let page = format!(
-            r#"<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" lang="{lang}"><head><title>{label}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>{body}</body></html>"#
-        );
-        write(&format!("OEBPS/{name}"), &page, compressed)?;
-        manifest.push_str(&format!(
-            r#"<item id="c{i}" href="{name}" media-type="application/xhtml+xml"/>"#
-        ));
-        spine.push_str(&format!(r#"<itemref idref="c{i}"/>"#));
-        nav.push_str(&format!(r#"<li><a href="{name}">{label}</a></li>"#));
-    }
-    write("OEBPS/style.css", ".source{margin:.5em 0 .15em}.translation{font-style:italic;opacity:.8;margin:.15em 0 .8em}h2{break-after:avoid}", compressed)?;
-    write(
-        "OEBPS/nav.xhtml",
-        &format!(
-            r#"<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><h1>Contents</h1><ol>{nav}</ol></nav></body></html>"#
-        ),
-        compressed,
-    )?;
-    let opf = format!(
-        r#"<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">{identifier}</dc:identifier><dc:title>{title} — Parallel</dc:title><dc:language>{lang}</dc:language><meta property="dcterms:modified">{modified}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="style.css" media-type="text/css"/>{manifest}</manifest><spine>{spine}</spine></package>"#
-    );
-    write("OEBPS/content.opf", &opf, compressed)?;
-    Ok(zip.finish().map_err(|e| e.to_string())?.into_inner())
+    pack_epub(&package)
 }
 
 fn js_error(error: String) -> JsValue {
@@ -565,6 +544,7 @@ pub fn render(
     source: JsValue,
     target: JsValue,
     pairs: JsValue,
+    source_bytes: &[u8],
     identifier: &str,
     modified: &str,
 ) -> Result<Vec<u8>, JsValue> {
@@ -574,14 +554,522 @@ pub fn render(
         serde_wasm_bindgen::from_value(target).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let pairs: Vec<Pair> =
         serde_wasm_bindgen::from_value(pairs).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    render_book(&source, &target, &pairs, identifier, modified).map_err(js_error)
+    render_rich(&source, &target, &pairs, source_bytes, identifier, modified).map_err(js_error)
+}
+
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RenderOptions {
+    #[serde(default)]
+    pub short_blocks: bool,
+    #[serde(default)]
+    pub font_percent: Option<u16>,
+    #[serde(default)]
+    pub columns: bool,
+    #[serde(default)]
+    pub equal_translation: bool,
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn render_with_options(
+    source: JsValue,
+    target: JsValue,
+    pairs: JsValue,
+    source_bytes: &[u8],
+    target_bytes: &[u8],
+    identifier: &str,
+    modified: &str,
+    options: JsValue,
+) -> Result<Vec<u8>, JsValue> {
+    let source: Book =
+        serde_wasm_bindgen::from_value(source).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let target: Book =
+        serde_wasm_bindgen::from_value(target).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let pairs: Vec<Pair> =
+        serde_wasm_bindgen::from_value(pairs).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let options: RenderOptions =
+        serde_wasm_bindgen::from_value(options).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    render_rich_with_editions(
+        &source,
+        &target,
+        &pairs,
+        source_bytes,
+        Some(target_bytes),
+        identifier,
+        modified,
+        options,
+    )
+    .map_err(js_error)
+}
+
+// Translation markup belongs to a different EPUB. Remove its anchors and
+// images before combining it with the original's package.
+fn clean_translation_markup(html: &str) -> Option<String> {
+    let doc = roxmltree::Document::parse(html).ok()?;
+    let mut removals = Vec::new();
+    for node in doc.descendants().filter(|n| n.is_element()) {
+        if node.has_tag_name("img") {
+            removals.push(node.range());
+            continue;
+        }
+        for attr in node
+            .attributes()
+            .filter(|a| matches!(a.name(), "id" | "href"))
+        {
+            removals.push(attr.range());
+        }
+    }
+    removals.sort_by_key(|r| r.start);
+    let mut result = html.to_owned();
+    for range in removals.into_iter().rev() {
+        result.replace_range(range, "");
+    }
+    Some(result)
+}
+
+fn translation_markup(
+    target: &Book,
+    rendition: &rendition::Rendition,
+    indices: &[usize],
+) -> Option<String> {
+    let mut result = String::new();
+    for group in indices.chunk_by(|a, b| {
+        let (a, b) = (&target.segments[*a], &target.segments[*b]);
+        a.chapter == b.chapter && a.paragraph == b.paragraph
+    }) {
+        let first = &target.segments[*group.first()?];
+        let html = rendition
+            .chapters
+            .get(first.chapter)?
+            .blocks
+            .get(&first.paragraph)?;
+        let mut markup = markup::Markup::new(html, None, true)?;
+        let mut start = *group.first()?;
+        while start > 0
+            && target.segments[start - 1].chapter == first.chapter
+            && target.segments[start - 1].paragraph == first.paragraph
+        {
+            start -= 1;
+        }
+        let mut cursor = 0;
+        let mut from = None;
+        for i in start..=*group.last()? {
+            let text = &target.segments[i].text;
+            let offset = markup.text.get(cursor..)?.find(text)? + cursor;
+            if !markup.text[cursor..offset].trim().is_empty() {
+                return None;
+            }
+            if i == group[0] {
+                from = Some(offset);
+            }
+            cursor = offset + text.len();
+        }
+        let (from, to) = markup.grapheme_range(from?, cursor)?;
+        result.push_str(&clean_translation_markup(&markup.render(from, to)?)?);
+    }
+    Some(result)
+}
+
+// In a parallel layout, illustrations occupy the full page width between rows.
+// Move images embedded in prose out of the source cell while keeping their order.
+fn separate_illustrations(html: &str) -> (String, String, String) {
+    if !html.contains("<img ") {
+        return (String::new(), html.to_owned(), String::new());
+    }
+    let Ok(doc) = roxmltree::Document::parse(html) else {
+        return (String::new(), html.to_owned(), String::new());
+    };
+    let mut before = String::new();
+    let mut after = String::new();
+    let mut ranges = Vec::new();
+    for image in doc.descendants().filter(|n| n.has_tag_name("img")) {
+        // Images in data tables belong to the table's content.
+        if image.ancestors().any(|n| n.has_tag_name("table")) {
+            continue;
+        }
+        let range = image.range();
+        let has_text_before = doc.descendants().any(|n| {
+            n.is_text()
+                && n.range().start < range.start
+                && n.text().is_some_and(|s| !s.trim().is_empty())
+        });
+        let destination = if has_text_before {
+            &mut after
+        } else {
+            &mut before
+        };
+        destination.push_str("<figure class=\"parallel-illustration\">");
+        destination.push_str(&html[range.clone()]);
+        destination.push_str("</figure>");
+        ranges.push(range);
+    }
+    let mut text = html.to_owned();
+    for range in ranges.into_iter().rev() {
+        text.replace_range(range, "");
+    }
+    (before, text, after)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn append_pair(
+    body: &mut String,
+    original: &str,
+    translated: &[String],
+    language: &str,
+    source: &[usize],
+    target: &[usize],
+    columns: bool,
+    formatted: Option<&str>,
+) {
+    let indices = |values: &[usize]| {
+        values
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    let (before, original, after) = if columns {
+        separate_illustrations(original)
+    } else {
+        (String::new(), original.to_owned(), String::new())
+    };
+    body.push_str(&before);
+    if columns {
+        body.push_str(&format!(r#"<table class="pair parallel-table" data-source="{}" data-target="{}"><tbody><tr><td>"#, indices(source), indices(target)));
+    } else {
+        body.push_str(&format!(
+            r#"<div class="pair" data-source="{}" data-target="{}">"#,
+            indices(source),
+            indices(target)
+        ));
+    }
+    body.push_str("<div class=\"original\">");
+    body.push_str(&original);
+    body.push_str("</div>");
+    if columns {
+        body.push_str("</td><td>");
+    }
+    if let Some(markup) = formatted {
+        body.push_str(&format!(
+            r#"<div class="translation" lang="{language}">{markup}</div>"#
+        ));
+    } else if !translated.is_empty() {
+        body.push_str(&format!(
+            r#"<p class="translation" lang="{language}">{}</p>"#,
+            translated.join(" ")
+        ));
+    }
+    if columns {
+        body.push_str("</td></tr></tbody></table>");
+    } else {
+        body.push_str("</div>");
+    }
+    body.push_str(&after);
+}
+
+pub fn render_rich(
+    source: &Book,
+    target: &Book,
+    pairs: &[Pair],
+    source_bytes: &[u8],
+    identifier: &str,
+    modified: &str,
+) -> Result<Vec<u8>, String> {
+    render_rich_with_options(
+        source,
+        target,
+        pairs,
+        source_bytes,
+        identifier,
+        modified,
+        RenderOptions::default(),
+    )
+}
+
+pub fn render_rich_with_options(
+    source: &Book,
+    target: &Book,
+    pairs: &[Pair],
+    source_bytes: &[u8],
+    identifier: &str,
+    modified: &str,
+    options: RenderOptions,
+) -> Result<Vec<u8>, String> {
+    render_rich_with_editions(
+        source,
+        target,
+        pairs,
+        source_bytes,
+        None,
+        identifier,
+        modified,
+        options,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn render_rich_with_editions(
+    source: &Book,
+    target: &Book,
+    pairs: &[Pair],
+    source_bytes: &[u8],
+    target_bytes: Option<&[u8]>,
+    identifier: &str,
+    modified: &str,
+    options: RenderOptions,
+) -> Result<Vec<u8>, String> {
+    let rendition = rendition::read_rendition(source_bytes)?;
+    let target_rendition = if options.equal_translation {
+        target_bytes.map(rendition::read_rendition).transpose()?
+    } else {
+        None
+    };
+    let formatted_translation = |indices: &[usize]| {
+        if indices.is_empty() {
+            return None;
+        }
+        translation_markup(target, target_rendition.as_ref()?, indices)
+    };
+    if rendition.chapters.len() != source.chapters.len() {
+        return Err("Source rendition does not match".into());
+    }
+    let mut bodies = vec![String::new(); source.chapters.len()];
+    struct ReadingGroup {
+        chapter: usize,
+        paragraph: usize,
+        source: Vec<usize>,
+        translated: Vec<String>,
+        target: Vec<usize>,
+    }
+    let mut groups: Vec<ReadingGroup> = Vec::new();
+    let mut split_cache = None;
+    let mut si = 0;
+    let mut ti = 0;
+    for pair in pairs {
+        for &i in &pair.source {
+            if i != si || i >= source.segments.len() {
+                return Err("Invalid source alignment".into());
+            }
+            si += 1;
+        }
+        for &i in &pair.target {
+            if i != ti || i >= target.segments.len() {
+                return Err("Invalid translation alignment".into());
+            }
+            ti += 1;
+        }
+        // Keep all sentences of a source paragraph together with their translations.
+        for indices in pair.source.chunk_by(|a, b| {
+            let (a, b) = (&source.segments[*a], &source.segments[*b]);
+            a.chapter == b.chapter && a.paragraph == b.paragraph
+        }) {
+            let segment = &source.segments[indices[0]];
+            if segment.chapter >= bodies.len() {
+                return Err("Invalid chapter".into());
+            }
+            let key = (segment.chapter, segment.paragraph);
+            let splittable = if options.short_blocks {
+                match split_cache {
+                    Some((cached, value)) if cached == key => value,
+                    _ => {
+                        let value = rendition.chapters[segment.chapter]
+                            .blocks
+                            .get(&segment.paragraph)
+                            .is_some_and(|html| markup::Markup::allows_prose_split(html));
+                        split_cache = Some((key, value));
+                        value
+                    }
+                }
+            } else {
+                false
+            };
+            let merge = groups.last().is_some_and(|g| {
+                g.chapter == segment.chapter
+                    && g.paragraph == segment.paragraph
+                    && (!splittable || g.source.len() + indices.len() <= 3)
+            });
+            if !merge {
+                groups.push(ReadingGroup {
+                    chapter: segment.chapter,
+                    paragraph: segment.paragraph,
+                    source: Vec::new(),
+                    translated: Vec::new(),
+                    target: Vec::new(),
+                });
+            }
+            groups.last_mut().unwrap().source.extend_from_slice(indices);
+        }
+        if !pair.target.is_empty() {
+            if groups.is_empty() {
+                let first = source.segments.first().ok_or("Empty source")?;
+                groups.push(ReadingGroup {
+                    chapter: first.chapter,
+                    paragraph: first.paragraph,
+                    source: Vec::new(),
+                    translated: Vec::new(),
+                    target: Vec::new(),
+                });
+            }
+            groups
+                .last_mut()
+                .unwrap()
+                .target
+                .extend_from_slice(&pair.target);
+            groups.last_mut().unwrap().translated.extend(
+                pair.target
+                    .iter()
+                    .map(|&i| escape_xml(&target.segments[i].text)),
+            );
+        }
+    }
+    if si != source.segments.len() || ti != target.segments.len() {
+        return Err("Incomplete alignment".into());
+    }
+    let language = escape_xml(if target.language.is_empty() {
+        "und"
+    } else {
+        &target.language
+    });
+    let mut chapter_groups = groups.iter().peekable();
+    for (chapter, rich) in rendition.chapters.iter().enumerate() {
+        let mut image_index = 0;
+        while chapter_groups.peek().is_some_and(|g| g.chapter == chapter) {
+            let paragraph = chapter_groups.peek().unwrap().paragraph;
+            let mut pieces = Vec::new();
+            while chapter_groups
+                .peek()
+                .is_some_and(|g| g.chapter == chapter && g.paragraph == paragraph)
+            {
+                pieces.push(chapter_groups.next().unwrap());
+            }
+            while image_index < rich.images.len() && rich.images[image_index].0 <= paragraph {
+                bodies[chapter].push_str(&rich.images[image_index].1);
+                image_index += 1;
+            }
+            let html = rich
+                .blocks
+                .get(&paragraph)
+                .ok_or("Missing source paragraph markup")?;
+            let slices = (|| {
+                if pieces.len() < 2 {
+                    return None;
+                }
+                let mut index = markup::Markup::new(html, None, true)?;
+                let mut cursor = 0;
+                let mut ranges = Vec::new();
+                for piece in &pieces {
+                    let mut first = None;
+                    for &i in &piece.source {
+                        let text = &source.segments[i].text;
+                        let offset = index.text.get(cursor..)?.find(text)? + cursor;
+                        if !index.text[cursor..offset].trim().is_empty() {
+                            return None;
+                        }
+                        first.get_or_insert(offset);
+                        cursor = offset + text.len();
+                    }
+                    ranges.push(index.grapheme_range(first?, cursor)?);
+                }
+                if !index.text[cursor..].trim().is_empty() {
+                    return None;
+                }
+                ranges
+                    .into_iter()
+                    .map(|(start, end)| index.render(start, end))
+                    .collect::<Option<Vec<_>>>()
+            })();
+            if let Some(slices) = slices {
+                for (original, piece) in slices.iter().zip(&pieces) {
+                    let formatted = formatted_translation(&piece.target);
+                    append_pair(
+                        &mut bodies[chapter],
+                        original,
+                        &piece.translated,
+                        &language,
+                        &piece.source,
+                        &piece.target,
+                        options.columns,
+                        formatted.as_deref(),
+                    );
+                }
+            } else {
+                let translated: Vec<_> = pieces
+                    .iter()
+                    .flat_map(|g| g.translated.iter().cloned())
+                    .collect();
+                let source_indices: Vec<_> = pieces
+                    .iter()
+                    .flat_map(|g| g.source.iter().copied())
+                    .collect();
+                let target_indices: Vec<_> = pieces
+                    .iter()
+                    .flat_map(|g| g.target.iter().copied())
+                    .collect();
+                let formatted = formatted_translation(&target_indices);
+                append_pair(
+                    &mut bodies[chapter],
+                    html,
+                    &translated,
+                    &language,
+                    &source_indices,
+                    &target_indices,
+                    options.columns,
+                    formatted.as_deref(),
+                );
+            }
+        }
+        for (_, image) in rich.images.iter().skip(image_index) {
+            bodies[chapter].push_str(image);
+        }
+    }
+    let mut stylesheet = String::from("body{font-family:serif;line-height:1.55}.translation{font-style:italic;font-size:.95em;color:#59636a;margin:.25em 0 0}.pair{margin:0 0 .9em;break-inside:avoid;page-break-inside:avoid;-webkit-column-break-inside:avoid}.original > :first-child{margin-top:0}h1,h2,h3{break-after:avoid}img{max-width:100%;height:auto}figure{break-inside:avoid;margin:1.5em 0}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #999;padding:.3em}blockquote{margin:1em 6%}.poem{font-style:normal}.stanza{margin:1em 0}.verse{margin:0;text-indent:0}.text-author{text-align:right}.epigraph{font-size:.95em}.dedication,.centered{text-align:center;text-indent:0}.title-page{text-align:center;break-after:page}.source-contents li{list-style:none}aside{background:#eee;padding:1em;margin:1em 0}");
+    if let Some(size) = options
+        .font_percent
+        .filter(|n| matches!(n, 90 | 100 | 115 | 130))
+    {
+        stylesheet.push_str(&format!("body{{font-size:{size}%}}"));
+    }
+    if options.equal_translation {
+        stylesheet.push_str(".translation{font-size:1em;font-style:normal;color:inherit}");
+    }
+    if options.columns {
+        stylesheet.push_str("table.parallel-table{border:0;table-layout:fixed;width:100%}table.parallel-table td{border:0;width:50%;vertical-align:top;padding:0 .8em 0 0;overflow-wrap:break-word}table.parallel-table td+td{border-left:1px solid #c9d5cc;padding:0 0 0 .8em}table.parallel-table td>:first-child,table.parallel-table .translation>:first-child{margin-top:0}table.parallel-table td>:last-child,table.parallel-table .translation>:last-child,table.parallel-table .original>:last-child{margin-bottom:0}table.parallel-table .translation{margin:0}figure{text-align:center;width:100%;margin:1.5em auto;break-inside:avoid;page-break-inside:avoid}figure img{display:block;max-width:100%;height:auto;margin:0 auto}figure figcaption{text-align:center}");
+    }
+    let package = Package {
+        title: format!("{} — Parallel", source.title),
+        language: if source.language.is_empty() {
+            "und".into()
+        } else {
+            source.language.clone()
+        },
+        author: source.author.clone(),
+        publisher: source.publisher.clone(),
+        translation_language: Some(target.language.clone()),
+        identifier: identifier.into(),
+        modified: modified.into(),
+        stylesheet,
+        chapters: bodies
+            .into_iter()
+            .zip(&source.chapters)
+            .filter(|(html, _)| !html.is_empty())
+            .map(|(html, title)| PackageChapter {
+                title: title.clone(),
+                html,
+                include_in_navigation: true,
+            })
+            .collect(),
+        assets: rendition.assets,
+        cover: rendition.cover,
+    };
+    pack_epub(&package)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    const SOURCE: &[u8] = include_bytes!("../../../web/public/samples/source.epub");
-    const TARGET: &[u8] = include_bytes!("../../../web/public/samples/target.epub");
+    const SOURCE: &[u8] = include_bytes!("../tests/fixtures/source.epub");
+    const TARGET: &[u8] = include_bytes!("../tests/fixtures/target.epub");
 
     #[test]
     fn parses_spine_and_preserves_unique_text() {
@@ -646,6 +1134,252 @@ mod tests {
     }
 
     #[test]
+    fn equal_emphasis_preserves_translation_typography_and_slices() {
+        let edition = |html: &str, css: &str| {
+            pack_epub(&Package {
+                title: "Test".into(),
+                language: "en".into(),
+                author: None,
+                publisher: None,
+                translation_language: None,
+                identifier: "urn:uuid:123".into(),
+                modified: "2026-01-01T00:00:00Z".into(),
+                stylesheet: css.into(),
+                chapters: vec![PackageChapter {
+                    title: "Story".into(),
+                    html: html.into(),
+                    include_in_navigation: true,
+                }],
+                assets: vec![],
+                cover: None,
+            })
+            .unwrap()
+        };
+        let source_bytes = edition("<p>First sentence.</p><p>Second sentence.</p>", "");
+        let target_bytes = edition(
+            r#"<p id="foreign" class="accent">First <em>sentence.</em> Second <strong style="text-decoration:underline;position:absolute">sentence.</strong></p>"#,
+            ".accent{font-weight:bold;font-style:italic;position:absolute}",
+        );
+        let source = parse_book(&source_bytes).unwrap();
+        let target = parse_book(&target_bytes).unwrap();
+        assert_eq!(source.segments.len(), target.segments.len());
+        let pairs: Vec<_> = (0..source.segments.len())
+            .map(|i| Pair {
+                source: vec![i],
+                target: vec![i],
+            })
+            .collect();
+        let output = render_rich_with_editions(
+            &source,
+            &target,
+            &pairs,
+            &source_bytes,
+            Some(&target_bytes),
+            "urn:uuid:456",
+            "2026-01-01T00:00:00Z",
+            RenderOptions {
+                columns: true,
+                equal_translation: true,
+                ..RenderOptions::default()
+            },
+        )
+        .unwrap();
+        let mut zip = ZipArchive::new(Cursor::new(output.as_slice())).unwrap();
+        let chapter = read_entry(&mut zip, "OEBPS/text/chapter-1.xhtml").unwrap();
+        let doc = roxmltree::Document::parse(&chapter).unwrap();
+        let translations: Vec<_> = doc
+            .descendants()
+            .filter(|n| n.attribute("class") == Some("translation"))
+            .collect();
+        assert_eq!(translations.len(), 2);
+        assert!(translations.iter().all(|n| n.descendants().any(|e| e
+            .attribute("style")
+            .is_some_and(|s| s.contains("font-weight:bold")))));
+        assert!(doc
+            .descendants()
+            .any(|n| n.has_tag_name("em") && n.text().is_some_and(|s| s.trim() == "sentence.")));
+        assert!(chapter.contains("text-decoration:underline"));
+        assert!(!chapter.contains("position:absolute"));
+        assert!(!chapter.contains("id=\"foreign\""));
+    }
+
+    #[test]
+    fn column_illustrations_are_outside_parallel_rows() {
+        let (before, text, after) = separate_illustrations(
+            r#"<p><img src="../images/a.png" alt="A"/>A story <em>continues</em><img src="../images/b.png" alt="B"/> here.</p>"#,
+        );
+        assert!(before.contains("a.png"));
+        assert!(after.contains("b.png"));
+        assert_eq!(text, "<p>A story <em>continues</em> here.</p>");
+        let mut row = String::new();
+        append_pair(
+            &mut row,
+            r#"<p>Story<img src="../images/a.png" alt="A"/></p>"#,
+            &["Translation".into()],
+            "fi",
+            &[0],
+            &[0],
+            true,
+            None,
+        );
+        assert!(row.find("</table>").unwrap() < row.find("<figure").unwrap());
+        assert_eq!(row.matches("<img ").count(), 1);
+    }
+
+    #[test]
+    fn rich_export_preserves_cover_images_and_markup_without_scripts() {
+        let png = base64::Engine::decode(&base64::engine::general_purpose::STANDARD,
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aX8AAAAASUVORK5CYII=").unwrap();
+        let image = |id: &str| PackageAsset {
+            id: id.into(),
+            href: format!("images/{id}.png"),
+            media_type: "image/png".into(),
+            data: png.clone(),
+        };
+        let package = Package {
+            title: "Illustrated".into(), language: "en".into(), author: Some("Author".into()),
+            publisher: None, translation_language: None, identifier: "urn:uuid:123".into(),
+            modified: "2026-01-01T00:00:00Z".into(), stylesheet: String::new(),
+            chapters: vec![PackageChapter { title: "Chapter".into(), include_in_navigation: true,
+                html: r#"<h1>Chapter</h1><p>A <em>bright</em> garden.</p><figure><img src="../images/art.png" alt="Art"/></figure><p>Another passage.<script>alert(1)</script></p><table><tr><td>Cell</td></tr></table>"#.into() }],
+            assets: vec![image("art")], cover: Some(image("cover")),
+        };
+        let input = pack_epub(&package).unwrap();
+        let source = parse_book(&input).unwrap();
+        let target = source.clone();
+        let pairs: Vec<_> = (0..source.segments.len())
+            .map(|i| Pair {
+                source: vec![i],
+                target: vec![i],
+            })
+            .collect();
+        let output = render_rich(
+            &source,
+            &target,
+            &pairs,
+            &input,
+            "urn:uuid:456",
+            "2026-01-01T00:00:00Z",
+        )
+        .unwrap();
+        let mut zip = ZipArchive::new(Cursor::new(output.as_slice())).unwrap();
+        let opf = read_entry(&mut zip, "OEBPS/package.opf").unwrap();
+        let chapter = read_entry(&mut zip, "OEBPS/text/chapter-1.xhtml").unwrap();
+        assert!(opf.contains("cover-image"));
+        assert!(chapter.contains("<em>bright</em>"));
+        assert!(chapter.contains("<table>"));
+        assert!(chapter.contains(r#"<img src="../images/"#));
+        assert!(!chapter.contains("<script"));
+        assert_eq!(chapter.matches("Another passage.").count(), 2); // original and translation
+        let image_path = zip
+            .file_names()
+            .find(|p| p.starts_with("OEBPS/images/"))
+            .unwrap()
+            .to_owned();
+        assert_eq!(
+            rendition::read_rendition(&output)
+                .unwrap()
+                .cover
+                .unwrap()
+                .data,
+            png
+        );
+        assert!(image_path.ends_with(".png"));
+
+        let columns = render_rich_with_options(
+            &source,
+            &target,
+            &pairs,
+            &input,
+            "urn:uuid:789",
+            "2026-01-01T00:00:00Z",
+            RenderOptions {
+                columns: true,
+                ..RenderOptions::default()
+            },
+        )
+        .unwrap();
+        let mut zip = ZipArchive::new(Cursor::new(columns.as_slice())).unwrap();
+        let chapter = read_entry(&mut zip, "OEBPS/text/chapter-1.xhtml").unwrap();
+        let css = read_entry(&mut zip, "OEBPS/book.css").unwrap();
+        let doc = roxmltree::Document::parse(&chapter).unwrap();
+        let figure = doc
+            .descendants()
+            .find(|n| n.has_tag_name("figure"))
+            .unwrap();
+        assert!(!figure.ancestors().any(|n| n.has_tag_name("table")));
+        assert!(css.contains("figure img{display:block;max-width:100%;height:auto;margin:0 auto}"));
+    }
+
+    #[test]
+    fn paragraph_pairs_keep_inline_markup_without_duplicate_anchors() {
+        let package = Package {
+            title: "Test".into(),
+            language: "en".into(),
+            author: None,
+            publisher: None,
+            translation_language: None,
+            identifier: "urn:uuid:123".into(),
+            modified: "2026-01-01T00:00:00Z".into(),
+            stylesheet: String::new(),
+            chapters: vec![PackageChapter { title: "Story".into(), include_in_navigation: true,
+                html: r##"<p id="start">One <em id="emphasis">quiet sentence. Another quiet sentence. Third quiet sentence. Fourth quiet sentence. Fifth quiet sentence.</em> <a href="#start">Return here.</a></p>"##.into() }],
+            assets: vec![],
+            cover: None,
+        };
+        let input = pack_epub(&package).unwrap();
+        let source = parse_book(&input).unwrap();
+        assert!(source.segments.len() >= 4);
+        assert_eq!(source.chapters[0], "Story");
+        let pairs: Vec<_> = (0..source.segments.len())
+            .map(|i| Pair {
+                source: vec![i],
+                target: vec![i],
+            })
+            .collect();
+        let output = render_rich(
+            &source,
+            &source,
+            &pairs,
+            &input,
+            "urn:uuid:456",
+            "2026-01-01T00:00:00Z",
+        )
+        .unwrap();
+        let mut zip = ZipArchive::new(Cursor::new(output.as_slice())).unwrap();
+        let chapter = read_entry(&mut zip, "OEBPS/text/chapter-1.xhtml").unwrap();
+        assert_eq!(chapter.matches(r#"class="pair""#).count(), 1);
+        assert_eq!(chapter.matches(r#"id="start""#).count(), 1);
+        assert_eq!(chapter.matches(r#"id="emphasis""#).count(), 1);
+        assert!(chapter.contains(r##"href="#start""##));
+        assert_eq!(chapter.matches("<em").count(), 1);
+        assert_eq!(chapter.matches("Fourth quiet sentence.").count(), 2);
+
+        let configured = render_rich_with_options(
+            &source,
+            &source,
+            &pairs,
+            &input,
+            "urn:uuid:789",
+            "2026-01-01T00:00:00Z",
+            RenderOptions {
+                short_blocks: true,
+                font_percent: Some(115),
+                columns: true,
+                equal_translation: true,
+            },
+        )
+        .unwrap();
+        let mut zip = ZipArchive::new(Cursor::new(configured.as_slice())).unwrap();
+        let chapter = read_entry(&mut zip, "OEBPS/text/chapter-1.xhtml").unwrap();
+        let css = read_entry(&mut zip, "OEBPS/book.css").unwrap();
+        assert!(chapter.matches(r#"class="pair parallel-table""#).count() >= 2);
+        assert!(css.contains("font-size:115%"));
+        assert!(css.contains("font-style:normal"));
+        assert!(css.contains("table.parallel-table"));
+    }
+
+    #[test]
     fn rejects_invalid_archives_and_vectors() {
         assert!(parse_book(b"not an epub").is_err());
         assert!(normalized_path("OEBPS", "../../secret").is_err());
@@ -661,6 +1395,8 @@ mod tests {
     #[test]
     fn handles_split_sentences_and_gaps() {
         let make = |texts: &[&str]| Book {
+            author: None,
+            publisher: None,
             title: "Test".into(),
             language: "en".into(),
             chapters: vec!["Chapter".into()],

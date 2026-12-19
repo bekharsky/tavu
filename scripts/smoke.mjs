@@ -26,12 +26,15 @@ try {
       })
     ]);
   } finally { clearInterval(timer); }
+  const frame = page.frameLocator("#reader iframe").first();
+  await frame.locator(".pair").first().waitFor({ timeout: 30000 });
+  await frame.locator(".original").first().click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download EPUB/ }).click();
   const download = await downloadPromise;
   const bytes = await readFile(await download.path());
   if (bytes.subarray(0, 2).toString() !== "PK") throw new Error("Not an EPUB ZIP");
-  const count = await page.locator(".preview-pair").count();
-  if (!count) throw new Error("No preview pairs");
-  console.log("PASS:", download.suggestedFilename(), bytes.length, "bytes,", count, "preview pairs");
+  const count = await frame.locator(".pair").count();
+  if (!count) throw new Error("No reader pairs");
+  console.log("PASS:", download.suggestedFilename(), bytes.length, "bytes,", count, "reader pairs");
 } finally { await browser.close(); }

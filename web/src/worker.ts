@@ -1,4 +1,4 @@
-import init, { parse_epub, align, render } from "../pkg/tavu_core.js";
+import init, { parse_epub, align, render_with_options } from "../pkg/tavu_core.js";
 import type { Book, Pair, WorkerRequest, WorkerResponse } from "./types";
 
 const MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
@@ -18,7 +18,7 @@ async function loadModel(forceCPU = false): Promise<Extractor> {
   env.allowLocalModels = false;
   const callback = (event: { status: string; file?: string; progress?: number }) => {
     if (event.status === "progress" && typeof event.progress === "number") {
-      progress("Downloading model", `${event.file?.split("/").pop() ?? "Model"} · ${Math.round(event.progress)}%`);
+      progress("Downloading model", `${event.file?.split("/").pop() ?? "Model"} — ${Math.round(event.progress)}%`);
     }
   };
   if (!forceCPU) {
@@ -53,7 +53,7 @@ async function embed(book: Book, label: string, start: number, span: number): Pr
     if (result.data.length !== texts.length * 384) throw new Error("Unexpected model output dimensions.");
     output.set(result.data, i * 384);
     const fraction = Math.min(1, (i + texts.length) / book.segments.length);
-    progress(`Reading ${label}`, `${Math.min(i + texts.length, book.segments.length)} / ${book.segments.length} passages · ${backend === "webgpu" ? "GPU" : "CPU"}`, start + fraction * span);
+    progress(`Reading ${label}`, `${Math.min(i + texts.length, book.segments.length)} / ${book.segments.length} passages, ${backend === "webgpu" ? "GPU" : "CPU"}`, start + fraction * span);
   }
   return output;
 }
@@ -83,14 +83,15 @@ async function run(request: WorkerRequest) {
   const pairs = align(source, target, sv, tv, 384) as Pair[];
   progress("Building EPUB", "Preparing your download", 0.95);
   const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const bytes = render(source, target, pairs, `urn:uuid:${crypto.randomUUID()}`, modified);
+  const bytes = render_with_options(source, target, pairs, new Uint8Array(request.source), new Uint8Array(request.target), `urn:uuid:${crypto.randomUUID()}`, modified, {
+    shortBlocks: request.options.blocks === "short", fontPercent: request.options.font,
+    columns: request.options.layout === "columns", equalTranslation: request.options.translation === "equal"
+  });
   const buffer = new Uint8Array(bytes).buffer;
-  const preview = pairs.filter(p => p.source.length && p.target.length).slice(0, 8).map(p => ({
-    source: p.source.map(i => source.segments[i].text).join(" "),
-    target: p.target.map(i => target.segments[i].text).join(" ")
-  }));
+
   send({ type: "done", bytes: buffer, title: source.title, pairs: pairs.length,
-    gaps: pairs.filter(p => !p.source.length || !p.target.length).length, preview }, [buffer]);
+    gaps: pairs.filter(p => !p.source.length || !p.target.length).length,
+    reading: { source: source.segments, target: target.segments, pairs } }, [buffer]);
 }
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {

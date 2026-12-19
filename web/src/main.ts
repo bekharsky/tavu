@@ -1,9 +1,14 @@
 import "./style.css";
+import "./theme";
+import "./about-navigation";
 import type { WorkerResponse } from "./types";
+import { closeReader, openReader } from "./reader";
+import { bookOptions, settingsEnabled } from "./settings";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const create = el<HTMLButtonElement>("create");
 const sample = el<HTMLButtonElement>("sample");
+const download = el<HTMLButtonElement>("download");
 const status = el("status");
 const result = el("result");
 const error = el("error");
@@ -13,17 +18,27 @@ type Slot = typeof slots[number];
 const files: Record<Slot, File | undefined> = { source: undefined, target: undefined };
 let worker: Worker | undefined;
 let running = false;
+let runId = 0;
 let output: Blob | undefined;
 let outputName = "parallel.epub";
 
 function refresh() {
   create.disabled = running || !files.source || !files.target;
+  create.textContent = output ? "Make again" : "Create book";
+  download.hidden = !output;
+  download.disabled = running;
   sample.disabled = running;
+  settingsEnabled(!running);
   for (const slot of slots) {
     el<HTMLInputElement>(slot).disabled = running;
     el(`${slot}-name`).textContent = files[slot]?.name ?? "Drop an EPUB or browse";
     el(`${slot}-card`).classList.toggle("selected", !!files[slot]);
   }
+}
+function resetResult() {
+  output = undefined;
+  result.hidden = true;
+  closeReader();
 }
 function select(slot: Slot, file?: File) {
   if (running || !file) return;
@@ -34,8 +49,7 @@ function select(slot: Slot, file?: File) {
   }
   files[slot] = file;
   error.hidden = true;
-  result.hidden = true;
-  output = undefined;
+  resetResult();
   refresh();
 }
 for (const slot of slots) {
@@ -77,29 +91,23 @@ function handle(message: WorkerResponse) {
   } else {
     output = new Blob([message.bytes], { type: "application/epub+zip" });
     outputName = `${message.title.replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "Book"} - Parallel.epub`;
-    el("result-note").textContent = `${message.pairs} passage groups · ${message.gaps} unmatched groups. Check the preview before reading.`;
-    const preview = el("preview");
-    preview.replaceChildren();
-    for (const pair of message.preview) {
-      const row = document.createElement("div"); row.className = "preview-pair";
-      const a = document.createElement("p"); a.textContent = pair.source;
-      const b = document.createElement("p"); b.textContent = pair.target;
-      row.append(a, b); preview.append(row);
-    }
     result.hidden = false;
     stop();
+    void openReader(message.bytes, message.reading);
     result.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 }
 create.addEventListener("click", async () => {
   if (!files.source || !files.target || running) return;
-  running = true; error.hidden = true; result.hidden = true; status.hidden = false;
+  const currentRun = ++runId;
+  resetResult();
+  running = true; error.hidden = true; status.hidden = false;
   progress.removeAttribute("value");
   el("stage").textContent = "Preparing…"; el("detail").textContent = "";
   refresh();
   try {
     const [source, target] = await Promise.all([files.source.arrayBuffer(), files.target.arrayBuffer()]);
-    if (!running) return;
+    if (!running || currentRun !== runId) return;
     if (!worker) {
       worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = (e: MessageEvent<WorkerResponse>) => handle(e.data);
@@ -108,11 +116,14 @@ create.addEventListener("click", async () => {
         error.hidden = false; worker?.terminate(); worker = undefined; stop();
       };
     }
-    worker.postMessage({ type: "run", source, target }, [source, target]);
-  } catch (e) { error.textContent = String(e); error.hidden = false; stop(); }
+    worker.postMessage({ type: "run", source, target, options: bookOptions() }, [source, target]);
+  } catch (e) {
+    if (currentRun !== runId) return;
+    error.textContent = String(e); error.hidden = false; stop();
+  }
 });
-el("cancel").addEventListener("click", () => { worker?.terminate(); worker = undefined; stop(); });
-el("download").addEventListener("click", () => {
+el("cancel").addEventListener("click", () => { runId++; worker?.terminate(); worker = undefined; stop(); });
+download.addEventListener("click", () => {
   if (!output) return;
   const url = URL.createObjectURL(output);
   const link = document.createElement("a"); link.href = url; link.download = outputName; link.click();
