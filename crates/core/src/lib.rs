@@ -688,8 +688,25 @@ fn append_pair(
             r#"<div class="translation" lang="{language}">{markup}</div>"#
         ));
     } else if !translated.is_empty() {
+        // Keep the original paragraph's first-line indent in sequential
+        // low-emphasis output, while retaining the translation's subtle style.
+        let indent = roxmltree::Document::parse(&original)
+            .ok()
+            .and_then(|doc| {
+                doc.descendants()
+                    .find(|n| n.has_tag_name("p"))
+                    .and_then(|n| n.attribute("style"))
+                    .and_then(|style| {
+                        style
+                            .split(';')
+                            .rev()
+                            .find(|s| s.starts_with("text-indent:"))
+                    })
+                    .map(|s| format!(r#" style="{}""#, escape_xml(s)))
+            })
+            .unwrap_or_default();
         body.push_str(&format!(
-            r#"<p class="translation" lang="{language}">{}</p>"#,
+            r#"<p class="translation" lang="{language}"{indent}>{}</p>"#,
             escape_xml(&translated.join(" "))
         ));
     }
@@ -1125,6 +1142,22 @@ mod tests {
         assert!(!chapter.contains("text-decoration:underline"));
         assert!(!chapter.contains("position:absolute"));
         assert!(!chapter.contains("id=\"foreign\""));
+    }
+
+    #[test]
+    fn subtle_translation_keeps_original_paragraph_indent() {
+        let mut row = String::new();
+        append_pair(
+            &mut row,
+            r#"<p style="text-indent:1.5em">Original.</p>"#,
+            &["Translation.".into()],
+            "fi",
+            &[0],
+            &[0],
+            false,
+            false,
+        );
+        assert!(row.contains(r#"class="translation" lang="fi" style="text-indent:1.5em""#));
     }
 
     #[test]

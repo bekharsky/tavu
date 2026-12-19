@@ -16,10 +16,23 @@ fn attr(element: &scraper::node::Element, name: &str) -> Option<String> {
         .map(|(_, value)| value.to_string())
 }
 
+struct IndentRule {
+    selector: Selector,
+    specificity: (usize, usize, usize),
+    value: String,
+}
+
+#[derive(Default)]
+struct Typography {
+    classes: HashMap<String, Vec<String>>,
+    indents: Vec<IndentRule>,
+}
+
 // Keep a small, inert subset of EPUB typography, including simple class rules.
 // Never copy source stylesheets, URLs, positioning or executable content.
-fn typography_rules(css: &str) -> HashMap<String, Vec<String>> {
+fn typography_rules(css: &str) -> Typography {
     let mut rules: HashMap<String, Vec<String>> = HashMap::new();
+    let mut indents = Vec::new();
     let mut rest = css;
     let mut clean = String::new();
     while let Some((head, tail)) = rest.split_once("/*") {
@@ -39,6 +52,24 @@ fn typography_rules(css: &str) -> HashMap<String, Vec<String>> {
             continue;
         }
         for selector in selectors.split(',').map(str::trim) {
+            if let Some(value) = style.split(';').find(|s| s.starts_with("text-indent:")) {
+                if let Ok(parsed) = Selector::parse(selector) {
+                    // Common EPUB selectors use element, class and ID selectors.
+                    let specificity = (
+                        selector.matches('#').count(),
+                        selector.matches('.').count() + selector.matches('[').count(),
+                        selector
+                            .split_whitespace()
+                            .filter(|part| part.chars().next().is_some_and(|c| c.is_alphabetic()))
+                            .count(),
+                    );
+                    indents.push(IndentRule {
+                        selector: parsed,
+                        specificity,
+                        value: value.to_owned(),
+                    });
+                }
+            }
             let Some(name) = selector.strip_prefix('.') else {
                 continue;
             };
@@ -54,7 +85,12 @@ fn typography_rules(css: &str) -> HashMap<String, Vec<String>> {
             }
         }
     }
-    rules
+    // Stable sorting retains stylesheet order for selectors of equal specificity.
+    indents.sort_by_key(|rule| rule.specificity);
+    Typography {
+        classes: rules,
+        indents,
+    }
 }
 
 fn safe_typography(style: &str) -> String {
@@ -91,6 +127,16 @@ fn safe_typography(style: &str) -> String {
                     value,
                     "start" | "end" | "left" | "right" | "center" | "justify"
                 ),
+                "text-indent" => {
+                    value == "0"
+                        || ["rem", "em", "%", "pt", "px", "ch"].iter().any(|unit| {
+                            value.strip_suffix(unit).is_some_and(|n| {
+                                n.len() <= 7
+                                    && n.parse::<f32>()
+                                        .is_ok_and(|v| v.is_finite() && v.abs() <= 999.0)
+                            })
+                        })
+                }
                 "font-size" => {
                     matches!(
                         value,
@@ -110,6 +156,36 @@ fn safe_typography(style: &str) -> String {
         .collect::<Vec<_>>()
         .join(";")
 }
+
+fn inherited_indent(node: NodeRef<'_, Node>, typography: &Typography) -> Option<String> {
+    for ancestor in std::iter::once(node).chain(node.ancestors()) {
+        let Some(element) = ElementRef::wrap(ancestor) else {
+            continue;
+        };
+        let inline = attr(element.value(), "style").and_then(|style| {
+            safe_typography(&style)
+                .rsplit(';')
+                .find(|s| s.starts_with("text-indent:"))
+                .map(str::to_owned)
+        });
+        if inline.is_some() {
+            return inline;
+        }
+        if let Some(rule) = typography
+            .indents
+            .iter()
+            .rev()
+            .find(|rule| rule.selector.matches(&element))
+        {
+            return Some(rule.value.clone());
+        }
+        if element.value().name() == "body" {
+            break;
+        }
+    }
+    None
+}
+
 fn image_href(element: &scraper::node::Element) -> Option<String> {
     attr(element, "src").or_else(|| attr(element, "href"))
 }
@@ -348,7 +424,7 @@ fn sanitize_block(
     base: &str,
     assets: &HashMap<String, String>,
     anchors: &mut HashSet<String>,
-    typography: &HashMap<String, Vec<String>>,
+    typography: &Typography,
 ) -> String {
     let mut html = sanitize(*block, base, assets, typography, 0);
     // Keep fragment targets on containers even when their children become separate blocks.
@@ -432,7 +508,7 @@ fn sanitize(
     node: NodeRef<'_, Node>,
     base: &str,
     assets: &HashMap<String, String>,
-    typography: &HashMap<String, Vec<String>>,
+    typography: &Typography,
     depth: usize,
 ) -> String {
     if depth > 128 {
@@ -532,8 +608,16 @@ fn sanitize(
                     }
                     _ => (),
                 }
-                if let Some(rules) = typography.get(class) {
+                if let Some(rules) = typography.classes.get(class) {
                     styles.extend(rules.iter().cloned());
+                }
+            }
+            if matches!(
+                tag,
+                "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "li" | "blockquote" | "div"
+            ) {
+                if let Some(value) = inherited_indent(node, typography) {
+                    styles.push(value);
                 }
             }
             if let Some(style) = attr(e, "style") {
@@ -711,6 +795,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn preserves_paragraph_indents_from_css_and_inline_styles() {
+        let html = Html::parse_document(
+            r#"<body><section class="chapter"><p>First.</p><p class="flush">Second.</p>
+               <p class="flush" style="text-indent:-.5em;position:absolute">Third.</p></section>
+               <div style="text-indent:2em"><p>Fourth.</p></div></body>"#,
+        );
+        let typography =
+            typography_rules("p { text-indent: 1.5em } .chapter p.flush { text-indent: 0 }");
+        let blocks = reading_blocks(&html);
+        let render =
+            |block| sanitize_block(block, "", &HashMap::new(), &mut HashSet::new(), &typography);
+        assert!(render(blocks[0]).contains("text-indent:1.5em"));
+        assert!(render(blocks[1]).contains("text-indent:0"));
+        let third = render(blocks[2]);
+        assert!(third.contains("text-indent:-.5em"));
+        assert!(!third.contains("position:absolute"));
+        // A directly specified paragraph rule takes precedence over inheritance.
+        assert!(render(blocks[3]).contains("text-indent:1.5em"));
+        let inherited = typography_rules("div { text-indent:2em }");
+        assert!(sanitize_block(
+            blocks[3],
+            "",
+            &HashMap::new(),
+            &mut HashSet::new(),
+            &inherited
+        )
+        .contains("text-indent:2em"));
+    }
+
+    #[test]
     fn keeps_stanzas_together_and_container_anchors() {
         let html = Html::parse_document(
             r##"<body><section id="notes"><p>First note.</p><p><a href="#notes">Second note.</a></p></section><div class="poem"><div class="stanza"><p class="verse">First line.</p><p class="verse">Second line.</p></div></div></body>"##,
@@ -724,21 +838,21 @@ mod tests {
             "",
             &HashMap::new(),
             &mut anchors,
-            &HashMap::new(),
+            &Typography::default(),
         );
         let second = sanitize_block(
             blocks[1],
             "",
             &HashMap::new(),
             &mut anchors,
-            &HashMap::new(),
+            &Typography::default(),
         );
         let stanza = sanitize_block(
             blocks[2],
             "",
             &HashMap::new(),
             &mut anchors,
-            &HashMap::new(),
+            &Typography::default(),
         );
         assert!(first.contains("id=\"notes\""));
         assert!(!second.contains("id=\"notes\""));

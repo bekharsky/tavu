@@ -282,6 +282,21 @@ impl Markup {
                 if key == "id" && (!includes(node.start) || !ids.insert(value.clone())) {
                     continue;
                 }
+                if key == "style" && node.name == "p" && start > node.start {
+                    // A continuation of the same paragraph has no first-line indent.
+                    let style = value
+                        .split(';')
+                        .filter(|s| !s.starts_with("text-indent:"))
+                        .collect::<Vec<_>>()
+                        .join(";");
+                    let style = if value.contains("text-indent:") {
+                        format!("{style};text-indent:0")
+                    } else {
+                        style
+                    };
+                    attrs.push_str(&format!(r#" {key}="{}""#, escape(&style)));
+                    continue;
+                }
                 attrs.push_str(&format!(r#" {key}="{}""#, escape(value)));
             }
             format!("<{}{attrs}>{body}</{}>", node.name, node.name)
@@ -359,6 +374,26 @@ pub unsafe extern "C" fn tavu_markup_free(handle: *mut Markup) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn continuation_does_not_repeat_first_line_indent() {
+        let mut markup = Markup::new(
+            r#"<p style="text-indent:1.5em;font-style:italic">First. Second.</p>"#,
+            Some("First. Second."),
+            true,
+        )
+        .unwrap();
+        let (_, split) = markup.grapheme_range(0, 7).unwrap();
+        assert!(markup
+            .render(0, split)
+            .unwrap()
+            .contains("text-indent:1.5em"));
+        let continuation = markup
+            .render(split, markup.text.graphemes(true).count())
+            .unwrap();
+        assert!(continuation.contains("text-indent:0"));
+        assert!(continuation.contains("font-style:italic"));
+    }
 
     #[test]
     fn slices_graphemes_and_keeps_inline_markup_and_ids_once() {
