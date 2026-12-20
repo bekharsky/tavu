@@ -10,7 +10,7 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
   const title = byId("library-title");
   const original = byId<HTMLSelectElement>("library-original");
   const translation = byId<HTMLSelectElement>("library-translation");
-  const author = byId("library-language");
+  const language = byId("library-language");
   const status = byId("library-status");
   let catalog: Work[] = [];
   let selectedId = "";
@@ -34,7 +34,7 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     translation.replaceChildren();
     if (!item) return;
     title.textContent = item.title;
-    author.textContent = `${item.author}; original language: ${languageName(item.originalLanguage)}`;
+    language.textContent = `Original language: ${languageName(item.originalLanguage)}`;
     for (const edition of item.editions) {
       original.add(new Option(languageName(edition.language), edition.language));
       translation.add(new Option(languageName(edition.language), edition.language));
