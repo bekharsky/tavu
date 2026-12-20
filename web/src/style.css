@@ -321,15 +321,25 @@ dialog p { color: var(--muted); line-height: 1.5; }
 .input-panel .file-card + .file-card { border-left: 1px solid var(--line); }
 .input-panel .file-card:hover, .input-panel .file-card.dragging { background: var(--control); }
 .input-panel .file-card.selected { background: var(--selected); }
-.example-fields { width: min(100% - 40px, 520px); margin: 20px auto; display: grid; gap: 10px; }
+.example-browser { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); min-height: 214px; }
+.example-list { max-height: 250px; overflow: auto; padding: 10px; border-right: 1px solid var(--line); }
+.example-list:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+.example-option { display: grid; gap: 2px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.example-option[aria-selected="true"] { background: var(--selected); color: var(--selected-ink); }
+.example-option strong { font-size: 14px; font-weight: 650; }
+.example-option span { font-size: 12px; color: var(--muted); }
+.example-details { padding: 18px 22px; min-width: 0; }
+.example-details h2 { font-size: 20px; }
+.example-author, .example-status { margin: 6px 0 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.example-fields { display: grid; gap: 10px; }
 .example-fields label { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
 .example-fields select { width: 100%; min-width: 0; min-height: 38px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
-.example-author, .example-status { margin: 0 0 0 100px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.example-status { margin-left: 0; }
 .example-fields select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (max-width: 600px) {
   .input-panel .file-card { min-height: 150px; }
   .input-panel .file-card + .file-card { border-left: 0; border-top: 1px solid var(--line); }
   .example-fields label { grid-template-columns: 1fr; gap: 4px; }
-  .example-author { margin-left: 0; }
+  .example-browser { grid-template-columns: 1fr; }
+  .example-list { max-height: 150px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .example-details { padding: 14px; }
 }

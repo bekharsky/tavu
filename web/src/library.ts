@@ -6,21 +6,24 @@ const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const languageName = (code: string) => languageNames.of(code) ?? code;
 
 export function initLibrary(onLoading: () => void, onPair: (original: File, translation: File) => void, onError: (message: string) => void) {
-  const work = byId<HTMLSelectElement>("library-work");
+  const work = byId<HTMLElement>("library-work");
+  const title = byId("library-title");
   const original = byId<HTMLSelectElement>("library-original");
   const translation = byId<HTMLSelectElement>("library-translation");
   const author = byId("library-author");
   const status = byId("library-status");
   let catalog: Work[] = [];
+  let selectedId = "";
   let generation = 0;
   let active = false;
   let enabled = true;
   let catalogRequest: Promise<void> | undefined;
-  const current = () => catalog.find(item => item.id === work.value);
+  const current = () => catalog.find(item => item.id === selectedId);
 
   function setEnabled(value: boolean) {
     enabled = value;
-    work.disabled = !value || !work.options.length;
+    work.setAttribute("aria-disabled", String(!value));
+    work.tabIndex = value ? 0 : -1;
     original.disabled = !value || !original.options.length;
     translation.disabled = !value || !translation.options.length;
   }
@@ -30,6 +33,7 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     original.replaceChildren();
     translation.replaceChildren();
     if (!item) return;
+    title.textContent = item.title;
     author.textContent = `${item.author}; original language: ${languageName(item.originalLanguage)}`;
     for (const edition of item.editions) {
       original.add(new Option(languageName(edition.language), edition.language));
@@ -82,7 +86,21 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
       .then(response => { if (!response.ok) throw new Error("Could not load examples."); return response.json() as Promise<Work[]>; })
       .then(items => {
         catalog = items.filter(item => item.editions.length >= 2);
-        work.replaceChildren(...catalog.map(item => new Option(item.title, item.id)));
+        selectedId = catalog[0]?.id ?? "";
+        work.replaceChildren(...catalog.map((item, index) => {
+          const option = document.createElement("div");
+          option.id = `example-option-${index}`;
+          option.className = "example-option";
+          option.setAttribute("role", "option");
+          option.dataset.index = String(index);
+          const name = document.createElement("strong");
+          name.textContent = item.title;
+          const byline = document.createElement("span");
+          byline.textContent = item.author;
+          option.append(name, byline);
+          return option;
+        }));
+        markSelection();
         languages();
       }).catch(error => { catalogRequest = undefined; throw error; });
     try {
@@ -95,7 +113,32 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     }
   }
 
-  work.addEventListener("change", () => { languages(); void loadPair(); });
+  function markSelection() {
+    const index = catalog.findIndex(item => item.id === selectedId);
+    for (const [i, option] of Array.from(work.children).entries()) {
+      option.setAttribute("aria-selected", String(i === index));
+    }
+    if (index >= 0) work.setAttribute("aria-activedescendant", `example-option-${index}`);
+  }
+  function selectWork(index: number, scroll = false) {
+    if (!enabled || !catalog[index] || selectedId === catalog[index].id) return;
+    selectedId = catalog[index].id;
+    markSelection();
+    if (scroll) work.children[index]?.scrollIntoView({ block: "nearest" });
+    languages();
+    void loadPair();
+  }
+  work.addEventListener("click", event => {
+    const option = (event.target as Element).closest<HTMLElement>("[data-index]");
+    if (option) { selectWork(Number(option.dataset.index)); work.focus(); }
+  });
+  work.addEventListener("keydown", event => {
+    const index = catalog.findIndex(item => item.id === selectedId);
+    const next = event.key === "ArrowDown" ? Math.min(index + 1, catalog.length - 1)
+      : event.key === "ArrowUp" ? Math.max(index - 1, 0)
+      : event.key === "Home" ? 0 : event.key === "End" ? catalog.length - 1 : -1;
+    if (next >= 0) { event.preventDefault(); selectWork(next, true); }
+  });
   original.addEventListener("change", () => { void loadPair(); });
   translation.addEventListener("change", () => { void loadPair(); });
   return { activate, setEnabled };

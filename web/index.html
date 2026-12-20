@@ -58,12 +58,17 @@
       </div>
       <div class="input-panel">
         <section id="examples-panel" role="tabpanel" aria-labelledby="examples-tab" hidden>
-          <div class="example-fields">
-            <label>Book <select id="library-work" disabled></select></label>
-            <p id="library-author" class="example-author"></p>
-            <label>Original <select id="library-original" disabled></select></label>
-            <label>Translation <select id="library-translation" disabled></select></label>
-            <p id="library-status" class="example-status" role="status" hidden></p>
+          <div class="example-browser">
+            <div id="library-work" class="example-list" role="listbox" aria-label="Book" tabindex="0"></div>
+            <div class="example-details">
+              <h2 id="library-title"></h2>
+              <p id="library-author" class="example-author"></p>
+              <div class="example-fields">
+                <label>Original <select id="library-original" disabled></select></label>
+                <label>Translation <select id="library-translation" disabled></select></label>
+              </div>
+              <p id="library-status" class="example-status" role="status" hidden></p>
+            </div>
           </div>
         </section>
         <section id="files-panel" role="tabpanel" aria-labelledby="files-tab">
