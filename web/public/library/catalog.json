@@ -83,13 +83,6 @@
         "title": "Notes from the Underground",
         "source": "https://www.gutenberg.org/ebooks/600",
         "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "ja",
-        "file": "books/notes-from-underground/ja.epub",
-        "title": "地下生活者の手記",
-        "source": "https://www.aozora.gr.jp/cards/000363/card57393.html",
-        "rights": "Aozora Bunko marks the work and contributors as out of copyright in Japan; EPUB created from source text"
       }
     ]
   },
@@ -176,13 +169,6 @@
         "file": "books/anna-karenina/en.epub",
         "title": "Anna Karenina",
         "source": "https://www.gutenberg.org/ebooks/1399",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "fi",
-        "file": "books/anna-karenina/fi.epub",
-        "title": "Anna Karenina",
-        "source": "https://www.gutenberg.org/ebooks/49487",
         "rights": "Public domain in the USA (Project Gutenberg)"
       }
     ]
@@ -333,35 +319,6 @@
     ]
   },
   {
-    "id": "overcoat",
-    "title": "The Overcoat",
-    "author": "Nikolai Gogol",
-    "originalLanguage": "ru",
-    "editions": [
-      {
-        "language": "ru",
-        "file": "books/overcoat/ru.epub",
-        "title": "Шинель",
-        "source": "https://ilibrary.ru/text/980/index.html",
-        "rights": "Original work in public domain; source text from А. Комаров library"
-      },
-      {
-        "language": "fi",
-        "file": "books/overcoat/fi.epub",
-        "title": "Viitta: Kertomus",
-        "source": "https://www.gutenberg.org/ebooks/51747",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "de",
-        "file": "books/overcoat/de.epub",
-        "title": "Der Mantel: Eine Novelle",
-        "source": "https://www.gutenberg.org/ebooks/27973",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      }
-    ]
-  },
-  {
     "id": "the-nose",
     "title": "The Nose",
     "author": "Nikolai Gogol",
@@ -506,13 +463,6 @@
         "rights": "Public domain in the USA (Project Gutenberg)"
       },
       {
-        "language": "fi",
-        "file": "books/alice-in-wonderland/fi.epub",
-        "title": "Liisan seikkailut ihmemaassa",
-        "source": "https://www.gutenberg.org/ebooks/46569",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
         "language": "fr",
         "file": "books/alice-in-wonderland/fr.epub",
         "title": "Aventures d'Alice au pays des merveilles",
@@ -627,13 +577,6 @@
         "title": "El caso extraño del Doctor Jekyll",
         "source": "https://www.gutenberg.org/ebooks/62627",
         "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "ja",
-        "file": "books/jekyll-and-hyde/ja.epub",
-        "title": "ジーキル博士とハイド氏の怪事件",
-        "source": "https://www.aozora.gr.jp/cards/000888/card33205.html",
-        "rights": "Aozora Bunko marks the work and contributors as out of copyright in Japan; EPUB created from source text"
       }
     ]
   },
@@ -662,13 +605,6 @@
         "file": "books/dorian-gray/de.epub",
         "title": "Das Bildnis des Dorian Gray",
         "source": "https://www.gutenberg.org/ebooks/44238",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "fi",
-        "file": "books/dorian-gray/fi.epub",
-        "title": "Dorian Grayn muotokuva",
-        "source": "https://www.gutenberg.org/ebooks/47574",
         "rights": "Public domain in the USA (Project Gutenberg)"
       }
     ]
@@ -712,94 +648,6 @@
         "file": "books/faust/es.epub",
         "title": "Fausto: Primera parte",
         "source": "https://www.gutenberg.org/ebooks/68566",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      }
-    ]
-  },
-  {
-    "id": "metamorphosis",
-    "title": "The Metamorphosis",
-    "author": "Franz Kafka",
-    "originalLanguage": "de",
-    "editions": [
-      {
-        "language": "de",
-        "file": "books/metamorphosis/de.epub",
-        "title": "Die Verwandlung",
-        "source": "https://www.gutenberg.org/ebooks/22367",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "ja",
-        "file": "books/metamorphosis/ja.epub",
-        "title": "変身",
-        "source": "https://www.aozora.gr.jp/cards/001235/card49866.html",
-        "rights": "Aozora Bunko marks the work and contributors as out of copyright in Japan; EPUB created from source text"
-      }
-    ]
-  },
-  {
-    "id": "the-trial",
-    "title": "The Trial",
-    "author": "Franz Kafka",
-    "originalLanguage": "de",
-    "editions": [
-      {
-        "language": "de",
-        "file": "books/the-trial/de.epub",
-        "title": "Der Prozess: Roman",
-        "source": "https://www.gutenberg.org/ebooks/69327",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "es",
-        "file": "books/the-trial/es.epub",
-        "title": "El proceso",
-        "source": "https://www.gutenberg.org/ebooks/77334",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      }
-    ]
-  },
-  {
-    "id": "siddhartha",
-    "title": "Siddhartha",
-    "author": "Hermann Hesse",
-    "originalLanguage": "de",
-    "editions": [
-      {
-        "language": "de",
-        "file": "books/siddhartha/de.epub",
-        "title": "Siddhartha: eine indische Dichtung",
-        "source": "https://www.gutenberg.org/ebooks/2499",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "en",
-        "file": "books/siddhartha/en.epub",
-        "title": "Siddhartha",
-        "source": "https://www.gutenberg.org/ebooks/2500",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      }
-    ]
-  },
-  {
-    "id": "peter-camenzind",
-    "title": "Peter Camenzind",
-    "author": "Hermann Hesse",
-    "originalLanguage": "de",
-    "editions": [
-      {
-        "language": "de",
-        "file": "books/peter-camenzind/de.epub",
-        "title": "Peter Camenzind",
-        "source": "https://www.gutenberg.org/ebooks/41051",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "fi",
-        "file": "books/peter-camenzind/fi.epub",
-        "title": "Peter Camenzind",
-        "source": "https://www.gutenberg.org/ebooks/52989",
         "rights": "Public domain in the USA (Project Gutenberg)"
       }
     ]
@@ -895,13 +743,6 @@
         "file": "books/candide/en.epub",
         "title": "Candide",
         "source": "https://www.gutenberg.org/ebooks/19942",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "fi",
-        "file": "books/candide/fi.epub",
-        "title": "Candide; Eli, Avosydämisen ja vilpittömän nuoren miehen ihmeelliset seikkailut",
-        "source": "https://www.gutenberg.org/ebooks/52336",
         "rights": "Public domain in the USA (Project Gutenberg)"
       }
     ]
@@ -1111,8 +952,8 @@
       {
         "language": "en",
         "file": "books/red-and-black/en.epub",
-        "title": "Red and Black",
-        "source": "https://www.gutenberg.org/ebooks/65971",
+        "title": "The Red and the Black: A Chronicle of 1830",
+        "source": "https://www.gutenberg.org/ebooks/44747",
         "rights": "Public domain in the USA (Project Gutenberg)"
       }
     ]
@@ -1135,28 +976,6 @@
         "file": "books/black-tulip/en.epub",
         "title": "The black tulip",
         "source": "https://www.gutenberg.org/ebooks/965",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      }
-    ]
-  },
-  {
-    "id": "seven-brothers",
-    "title": "Seven Brothers",
-    "author": "Aleksis Kivi",
-    "originalLanguage": "fi",
-    "editions": [
-      {
-        "language": "fi",
-        "file": "books/seven-brothers/fi.epub",
-        "title": "Seitsemän veljestä",
-        "source": "https://www.gutenberg.org/ebooks/11940",
-        "rights": "Public domain in the USA (Project Gutenberg)"
-      },
-      {
-        "language": "en",
-        "file": "books/seven-brothers/en.epub",
-        "title": "Seven brothers",
-        "source": "https://www.gutenberg.org/ebooks/79566",
         "rights": "Public domain in the USA (Project Gutenberg)"
       }
     ]

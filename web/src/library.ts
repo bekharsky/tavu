@@ -1,5 +1,5 @@
 import { EditionSelect } from "./edition-select";
-type Edition = { language: string; file: string; title: string };
+type Edition = { language: string; file: string; title: string; source: string };
 type Work = { id: string; title: string; author: string; originalLanguage: string; editions: Edition[] };
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -53,6 +53,12 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     translation.setDisabled(!enabled);
     const a = item.editions.find(e => e.language === original.value);
     const b = item.editions.find(e => e.language === translation.value);
+    for (const [id, edition] of [["edition-source", a], ["translation-source", b]] as const) {
+      const link = byId<HTMLAnchorElement>(id);
+      link.hidden = !edition?.source;
+      if (edition?.source) link.href = edition.source;
+      else link.removeAttribute("href");
+    }
     if (!a || !b) return;
     onLoading();
     setLoading(true);
