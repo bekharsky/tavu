@@ -8,7 +8,8 @@ try {
   page.on("console", m => { if (m.type() === "error") console.error("Console:", m.text()); });
   page.on("requestfailed", r => console.error("Request failed:", new URL(r.url()).origin, r.failure()?.errorText));
   await page.goto(process.env.TAVU_URL ?? "http://127.0.0.1:4173/");
-  await page.getByRole("button", { name: /Try sample books/ }).click();
+  await page.locator("#source").setInputFiles("web/public/samples/source.epub");
+  await page.locator("#target").setInputFiles("web/public/samples/target.epub");
   await page.getByRole("button", { name: /Create book/ }).waitFor();
   await page.waitForFunction(() => !document.querySelector("#create").disabled);
   await page.screenshot({ path: "/tmp/tavu-web-home.png" });

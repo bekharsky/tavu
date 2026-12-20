@@ -9,7 +9,8 @@ import { initLibrary } from "./library";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const create = el<HTMLButtonElement>("create");
-const sample = el<HTMLButtonElement>("sample");
+const tabs = [el<HTMLButtonElement>("files-tab"), el<HTMLButtonElement>("examples-tab")];
+let mode: "examples" | "files" = "files";
 const download = el<HTMLButtonElement>("download");
 const status = el("status");
 const result = el("result");
@@ -42,7 +43,7 @@ function refresh() {
   create.textContent = output ? "Make again" : "Create book";
   download.hidden = !output;
   download.disabled = running;
-  sample.disabled = running;
+  tabs.forEach(tab => { tab.disabled = running; });
   library?.setEnabled(!running);
   settingsEnabled(!running);
   for (const slot of slots) {
@@ -70,7 +71,6 @@ function select(slot: Slot, file?: File) {
     error.hidden = false;
     return;
   }
-  library?.invalidate();
   files[slot] = file;
   error.hidden = true;
   resetResult();
@@ -87,15 +87,34 @@ for (const slot of slots) {
     select(slot, e.dataTransfer?.files[0]);
   });
 }
-sample.addEventListener("click", async () => {
-  try {
-    const samples = await Promise.all(slots.map(async slot => {
-      const response = await fetch(`./samples/${slot}.epub`);
-      if (!response.ok) throw new Error("Could not load sample books.");
-      return new File([await response.blob()], `${slot}.epub`, { type: "application/epub+zip" });
-    }));
-    slots.forEach((slot, i) => select(slot, samples[i]));
-  } catch (e) { error.textContent = String(e); error.hidden = false; }
+function setMode(next: "examples" | "files") {
+  if (running || mode === next) return;
+  mode = next;
+  files.source = files.target = undefined;
+  error.hidden = true;
+  resetResult();
+  for (const [index, name] of (["files", "examples"] as const).entries()) {
+    const selected = name === next;
+    tabs[index].setAttribute("aria-selected", String(selected));
+    tabs[index].tabIndex = selected ? 0 : -1;
+    el(`${name}-panel`).hidden = !selected;
+  }
+  void library?.activate(next === "examples");
+  refresh();
+}
+tabs.forEach((tab, index) => {
+  const selectTab = (next: number) => {
+    setMode(next === 0 ? "files" : "examples");
+    tabs[next].focus();
+  };
+  tab.addEventListener("click", () => selectTab(index));
+  tab.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault(); selectTab(1 - index);
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault(); selectTab(event.key === "Home" ? 0 : 1);
+    }
+  });
 });
 function stop() {
   running = false;
@@ -154,8 +173,8 @@ download.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 });
 library = initLibrary(
-  () => { files.source = undefined; files.target = undefined; resetResult(); refresh(); },
-  (source, target) => { files.source = source; files.target = target; error.hidden = true; resetResult(); refresh(); },
+  () => { if (mode === "examples") { files.source = undefined; files.target = undefined; resetResult(); refresh(); } },
+  (source, target) => { if (mode !== "examples") return; files.source = source; files.target = target; error.hidden = true; resetResult(); refresh(); },
   message => { error.textContent = message; error.hidden = false; }
 );
 refresh();

@@ -51,47 +51,40 @@
   </dialog>
   <main>
     <section class="workbench" aria-label="Create a parallel book">
-      <div class="section-head"><div><h1>Choose your editions</h1></div><button id="sample" class="text-button" type="button">Try sample books</button></div>
-      <section class="library" aria-labelledby="library-title">
-        <h2 id="library-title">Example library</h2>
-        <p>Choose a work and two editions to create a parallel book.</p>
-        <div class="library-fields">
-          <label>Find a work <input id="library-search" type="search" placeholder="Title or author" autocomplete="off" /></label>
-          <label>Work <select id="library-work" aria-label="Work"></select></label>
-          <label>Original language <select id="library-original"></select></label>
-          <label>Translation language <select id="library-translation"></select></label>
-        </div>
-        <p id="library-status" class="library-status" role="status">Loading library…</p>
-        <div id="library-sources" class="library-sources"></div>
-        <details class="store-links">
-          <summary>Find other editions in stores</summary>
-          <p>Check the format and DRM terms on each product page.</p>
-          <div class="store-actions">
-            <a href="https://www.ebooks.com/en-us/drm-free-epub/" target="_blank" rel="noopener noreferrer">eBooks.com · DRM-free EPUBs ↗</a>
-            <a id="litres-search" href="https://www.litres.ru/" target="_blank" rel="noopener noreferrer">Search Litres ↗</a>
-          </div>
-          <p>Partner programs <a href="https://www.ebooks.com/en-us/information/affiliate-register-interest/" target="_blank" rel="noopener noreferrer">eBooks.com</a> · <a href="https://www.litres.ru/company/partners/" target="_blank" rel="noopener noreferrer">Litres</a></p>
-        </details>
-      </section>
-      <details class="own-files">
-        <summary>Use your own EPUB files</summary>
-      <div class="files">
-        <label class="file-card" id="source-card">
-          <input type="file" id="source" accept=".epub,application/epub+zip" />
-          <span class="file-icon" aria-hidden="true"><span class="icon book-open-icon"></span></span>
-          <span class="file-title">Original</span>
-          <span class="file-name" id="source-name">Drop an EPUB or browse</span>
-          <span class="browse">Choose file</span>
-        </label>
-        <label class="file-card" id="target-card">
-          <input type="file" id="target" accept=".epub,application/epub+zip" />
-          <span class="file-icon second" aria-hidden="true"><span class="icon book-text-icon"></span></span>
-          <span class="file-title">Translation</span>
-          <span class="file-name" id="target-name">Drop an EPUB or browse</span>
-          <span class="browse">Choose file</span>
-        </label>
+      <div class="section-head"><h1>Choose your editions</h1></div>
+      <div class="mode-tabs" role="tablist" aria-label="Book source">
+        <button id="files-tab" type="button" role="tab" aria-selected="true" aria-controls="files-panel">Choose files</button>
+        <button id="examples-tab" type="button" role="tab" aria-selected="false" aria-controls="examples-panel" tabindex="-1">Examples</button>
       </div>
-      </details>
+      <div class="input-panel">
+        <section id="examples-panel" role="tabpanel" aria-labelledby="examples-tab" hidden>
+          <div class="example-fields">
+            <label>Book <select id="library-work" disabled></select></label>
+            <p id="library-author" class="example-author"></p>
+            <label>Original <select id="library-original" disabled></select></label>
+            <label>Translation <select id="library-translation" disabled></select></label>
+            <p id="library-status" class="example-status" role="status" hidden></p>
+          </div>
+        </section>
+        <section id="files-panel" role="tabpanel" aria-labelledby="files-tab">
+          <div class="files">
+            <label class="file-card" id="source-card">
+              <input type="file" id="source" accept=".epub,application/epub+zip" />
+              <span class="file-icon" aria-hidden="true"><span class="icon book-open-icon"></span></span>
+              <span class="file-title">Original</span>
+              <span class="file-name" id="source-name">Drop an EPUB or browse</span>
+              <span class="browse">Choose file</span>
+            </label>
+            <label class="file-card" id="target-card">
+              <input type="file" id="target" accept=".epub,application/epub+zip" />
+              <span class="file-icon second" aria-hidden="true"><span class="icon book-text-icon"></span></span>
+              <span class="file-title">Translation</span>
+              <span class="file-name" id="target-name">Drop an EPUB or browse</span>
+              <span class="browse">Choose file</span>
+            </label>
+          </div>
+        </section>
+      </div>
       <div class="actions">
         <div class="create-actions">
           <button id="settings-open" class="icon-button" type="button" aria-label="EPUB settings" aria-haspopup="dialog" title="EPUB settings"><span class="icon settings-icon" aria-hidden="true"></span></button>

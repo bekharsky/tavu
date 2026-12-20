@@ -50,15 +50,9 @@ Run the production preview on port 4173, then run `node scripts/smoke.mjs`. The 
 
 The macOS repository vendors a snapshot of `crates/core` and its lockfile so it can build independently. After changing the core, run `scripts/sync-tavu-core.sh /path/to/tavu-web` from the macOS repository, then run its tests. The snapshot includes the Rust test fixtures.
 
-## Example library
+## Examples
 
-The web app includes a searchable library of paired EPUB editions in seven languages.
-Choose a work, an original language and a translation, then select **Create book**.
-Own EPUBs can also be supplied. Edition source links and rights notes are recorded in
-`web/public/library/catalog.json` and the library README. Copyright status varies by
-country and translation.
-
-The store links currently use ordinary URLs. To enable affiliate tracking, enroll
-with the relevant store and replace the links with the approved tracking URLs.
-eBooks.com and Litres publish their own enrollment terms. Store listings may include
-DRM, so check the individual edition before purchase.
+Choose **Examples** to select a work and two editions, or use **Choose files** to
+supply EPUBs. Choose files is selected on launch. Edition source and rights notes
+are recorded in `web/public/library/catalog.json` and the library README.
+Copyright status varies by country and translation.

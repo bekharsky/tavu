@@ -280,25 +280,56 @@ dialog p { color: var(--muted); line-height: 1.5; }
 .about-page .about-lead { color: var(--ink); font-size: 19px; }
 .about-page ol { padding-left: 24px; }
 
-.library { margin: 20px 0; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-.library h2 { font-size: 22px; }
-.library p, .own-files summary, .store-links { font-size: 14px; color: var(--muted); }
-.library p { margin: 6px 0 12px; }
-.library-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.library-fields label { display: grid; gap: 5px; font-size: 14px; font-weight: 650; min-width: 0; }
-.library-fields input, .library-fields select { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; color: var(--ink); background: var(--surface); }
-.library-fields select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.library .library-status { margin: 12px 0 6px; }
-.library-sources, .store-actions { display: flex; gap: 8px 16px; flex-wrap: wrap; }
-.library a { color: var(--accent); overflow-wrap: anywhere; }
-.library-sources a { font-size: 13px; }
-.store-links { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
-.store-links summary, .own-files summary { cursor: pointer; font-weight: 650; }
-.store-actions a { display: inline-block; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; text-decoration: none; }
-.store-actions a:hover { background: var(--hover); }
-.own-files { margin: 16px 0; }
-.own-files .files { margin: 12px 0; }
+.mode-tabs {
+  display: flex;
+  width: min(100%, 290px);
+  margin: 20px auto 12px;
+  padding: 2px;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.mode-tabs button {
+  flex: 1;
+  min-height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mode-tabs button[aria-selected="true"] { background: var(--button); color: var(--button-ink); }
+.input-panel {
+  min-height: 216px;
+  display: grid;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.input-panel .files { margin: 0; gap: 0; }
+.input-panel .file-card {
+  min-height: 214px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.input-panel .file-card + .file-card { border-left: 1px solid var(--line); }
+.input-panel .file-card:hover, .input-panel .file-card.dragging { background: var(--control); }
+.input-panel .file-card.selected { background: var(--selected); }
+.example-fields { width: min(100% - 40px, 520px); margin: 20px auto; display: grid; gap: 10px; }
+.example-fields label { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.example-fields select { width: 100%; min-width: 0; min-height: 38px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.example-author, .example-status { margin: 0 0 0 100px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.example-status { margin-left: 0; }
+.example-fields select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (max-width: 600px) {
-  .library-fields { grid-template-columns: 1fr; }
-  .library { padding: 14px; }
+  .input-panel .file-card { min-height: 150px; }
+  .input-panel .file-card + .file-card { border-left: 0; border-top: 1px solid var(--line); }
+  .example-fields label { grid-template-columns: 1fr; gap: 4px; }
+  .example-author { margin-left: 0; }
 }
