@@ -5,6 +5,7 @@ import type { WorkerResponse } from "./types";
 import { closeReader, openReader } from "./reader";
 import { bookOptions, settingsEnabled } from "./settings";
 import { fitFileName } from "./file-name";
+import { initLibrary } from "./library";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const create = el<HTMLButtonElement>("create");
@@ -17,6 +18,7 @@ const progress = el<HTMLProgressElement>("progress");
 const slots = ["source", "target"] as const;
 type Slot = typeof slots[number];
 const files: Record<Slot, File | undefined> = { source: undefined, target: undefined };
+let library: ReturnType<typeof initLibrary> | undefined;
 let worker: Worker | undefined;
 let running = false;
 let runId = 0;
@@ -41,6 +43,7 @@ function refresh() {
   download.hidden = !output;
   download.disabled = running;
   sample.disabled = running;
+  library?.setEnabled(!running);
   settingsEnabled(!running);
   for (const slot of slots) {
     el<HTMLInputElement>(slot).disabled = running;
@@ -67,6 +70,7 @@ function select(slot: Slot, file?: File) {
     error.hidden = false;
     return;
   }
+  library?.invalidate();
   files[slot] = file;
   error.hidden = true;
   resetResult();
@@ -149,4 +153,9 @@ download.addEventListener("click", () => {
   const link = document.createElement("a"); link.href = url; link.download = outputName; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 });
+library = initLibrary(
+  () => { files.source = undefined; files.target = undefined; resetResult(); refresh(); },
+  (source, target) => { files.source = source; files.target = target; error.hidden = true; resetResult(); refresh(); },
+  message => { error.textContent = message; error.hidden = false; }
+);
 refresh();

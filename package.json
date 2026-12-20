@@ -8,7 +8,7 @@
     "dev": "npm run wasm && vite --host 127.0.0.1",
     "build": "npm run wasm && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "sh scripts/test-rust.sh",
+    "test": "sh scripts/test-rust.sh && node --test scripts/test-library.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {

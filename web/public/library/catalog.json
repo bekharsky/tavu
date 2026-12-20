@@ -1,0 +1,1208 @@
+[
+  {
+    "id": "crime-and-punishment",
+    "title": "Crime and Punishment",
+    "author": "Fyodor Dostoevsky",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/crime-and-punishment/ru.epub",
+        "title": "Преступление и наказание",
+        "source": "https://ilibrary.ru/text/69/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/crime-and-punishment/en.epub",
+        "title": "Crime and Punishment",
+        "source": "https://www.gutenberg.org/ebooks/2554",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "es",
+        "file": "books/crime-and-punishment/es.epub",
+        "title": "El crimen y el castigo",
+        "source": "https://www.gutenberg.org/ebooks/61851",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/crime-and-punishment/fi.epub",
+        "title": "Rikos ja rangaistus",
+        "source": "https://www.gutenberg.org/ebooks/45263",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "the-gambler",
+    "title": "The Gambler",
+    "author": "Fyodor Dostoevsky",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/the-gambler/ru.epub",
+        "title": "Игрок",
+        "source": "https://ilibrary.ru/text/67/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/the-gambler/en.epub",
+        "title": "The Gambler",
+        "source": "https://www.gutenberg.org/ebooks/2197",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/the-gambler/fi.epub",
+        "title": "Pelaaja",
+        "source": "https://www.gutenberg.org/ebooks/49110",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "notes-from-underground",
+    "title": "Notes from Underground",
+    "author": "Fyodor Dostoevsky",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/notes-from-underground/ru.epub",
+        "title": "Записки из подполья",
+        "source": "https://ilibrary.ru/text/9/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/notes-from-underground/en.epub",
+        "title": "Notes from the Underground",
+        "source": "https://www.gutenberg.org/ebooks/600",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "ja",
+        "file": "books/notes-from-underground/ja.epub",
+        "title": "地下生活者の手記",
+        "source": "https://www.aozora.gr.jp/cards/000363/card57393.html",
+        "rights": "Aozora Bunko marks the work and contributors as out of copyright in Japan; EPUB created from source text"
+      }
+    ]
+  },
+  {
+    "id": "demons",
+    "title": "Demons",
+    "author": "Fyodor Dostoevsky",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/demons/ru.epub",
+        "title": "Бесы",
+        "source": "https://ilibrary.ru/text/1544/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/demons/en.epub",
+        "title": "The possessed",
+        "source": "https://www.gutenberg.org/ebooks/8117",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fr",
+        "file": "books/demons/fr.epub",
+        "title": "Les possédés",
+        "source": "https://www.gutenberg.org/ebooks/16824",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "house-of-the-dead",
+    "title": "The House of the Dead",
+    "author": "Fyodor Dostoevsky",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/house-of-the-dead/ru.epub",
+        "title": "Записки из Мёртвого дома",
+        "source": "https://ilibrary.ru/text/61/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/house-of-the-dead/en.epub",
+        "title": "The house of the dead",
+        "source": "https://www.gutenberg.org/ebooks/37536",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fr",
+        "file": "books/house-of-the-dead/fr.epub",
+        "title": "Souvenirs de la maison des morts",
+        "source": "https://www.gutenberg.org/ebooks/14918",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/house-of-the-dead/fi.epub",
+        "title": "Muistelmia kuolleesta talosta",
+        "source": "https://www.gutenberg.org/ebooks/49251",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "anna-karenina",
+    "title": "Anna Karenina",
+    "author": "Leo Tolstoy",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/anna-karenina/ru.epub",
+        "title": "Анна Каренина",
+        "source": "https://ilibrary.ru/text/1099/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/anna-karenina/en.epub",
+        "title": "Anna Karenina",
+        "source": "https://www.gutenberg.org/ebooks/1399",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/anna-karenina/fi.epub",
+        "title": "Anna Karenina",
+        "source": "https://www.gutenberg.org/ebooks/49487",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "captains-daughter",
+    "title": "The Captain’s Daughter",
+    "author": "Alexander Pushkin",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/captains-daughter/ru.epub",
+        "title": "Капитанская дочка",
+        "source": "https://ilibrary.ru/text/107/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/captains-daughter/en.epub",
+        "title": "The Daughter of the Commandant",
+        "source": "https://www.gutenberg.org/ebooks/13511",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fr",
+        "file": "books/captains-daughter/fr.epub",
+        "title": "La fille du capitaine",
+        "source": "https://www.gutenberg.org/ebooks/13798",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/captains-daughter/fi.epub",
+        "title": "Kapteenin tytär",
+        "source": "https://www.gutenberg.org/ebooks/24863",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "queen-of-spades",
+    "title": "The Queen of Spades",
+    "author": "Alexander Pushkin",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/queen-of-spades/ru.epub",
+        "title": "Пиковая дама",
+        "source": "https://ilibrary.ru/text/480/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/queen-of-spades/en.epub",
+        "title": "The Queen Of Spades",
+        "source": "https://www.gutenberg.org/ebooks/23058",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/queen-of-spades/fi.epub",
+        "title": "Patarouva",
+        "source": "https://www.gutenberg.org/ebooks/34418",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "dubrovsky",
+    "title": "Dubrovsky",
+    "author": "Alexander Pushkin",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/dubrovsky/ru.epub",
+        "title": "Дубровский",
+        "source": "https://ilibrary.ru/text/479/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "fi",
+        "file": "books/dubrovsky/fi.epub",
+        "title": "Aatelisrosvo Dubrovskij",
+        "source": "https://www.gutenberg.org/ebooks/38113",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "dead-souls",
+    "title": "Dead Souls",
+    "author": "Nikolai Gogol",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/dead-souls/ru.epub",
+        "title": "Мёртвые души",
+        "source": "https://ilibrary.ru/text/78/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/dead-souls/en.epub",
+        "title": "Dead Souls",
+        "source": "https://www.gutenberg.org/ebooks/1081",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/dead-souls/fi.epub",
+        "title": "Kuolleet sielut",
+        "source": "https://www.gutenberg.org/ebooks/49404",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "inspector-general",
+    "title": "The Inspector General",
+    "author": "Nikolai Gogol",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/inspector-general/ru.epub",
+        "title": "Ревизор",
+        "source": "https://ilibrary.ru/text/473/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/inspector-general/en.epub",
+        "title": "The Inspector-General",
+        "source": "https://www.gutenberg.org/ebooks/3735",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/inspector-general/fi.epub",
+        "title": "Reviisori: Huvinäytelmä viidessä näytöksessä",
+        "source": "https://www.gutenberg.org/ebooks/51625",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "overcoat",
+    "title": "The Overcoat",
+    "author": "Nikolai Gogol",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/overcoat/ru.epub",
+        "title": "Шинель",
+        "source": "https://ilibrary.ru/text/980/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "fi",
+        "file": "books/overcoat/fi.epub",
+        "title": "Viitta: Kertomus",
+        "source": "https://www.gutenberg.org/ebooks/51747",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "de",
+        "file": "books/overcoat/de.epub",
+        "title": "Der Mantel: Eine Novelle",
+        "source": "https://www.gutenberg.org/ebooks/27973",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "the-nose",
+    "title": "The Nose",
+    "author": "Nikolai Gogol",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/the-nose/ru.epub",
+        "title": "Нос",
+        "source": "https://ilibrary.ru/text/76/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "fi",
+        "file": "books/the-nose/fi.epub",
+        "title": "Nenä",
+        "source": "https://www.gutenberg.org/ebooks/52496",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "fathers-and-sons",
+    "title": "Fathers and Sons",
+    "author": "Ivan Turgenev",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/fathers-and-sons/ru.epub",
+        "title": "Отцы и дети",
+        "source": "https://ilibrary.ru/text/96/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/fathers-and-sons/en.epub",
+        "title": "Fathers and Sons",
+        "source": "https://www.gutenberg.org/ebooks/47935",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/fathers-and-sons/fi.epub",
+        "title": "Isät ja lapset: Romaani",
+        "source": "https://www.gutenberg.org/ebooks/51111",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "de",
+        "file": "books/fathers-and-sons/de.epub",
+        "title": "Väter und Söhne",
+        "source": "https://www.gutenberg.org/ebooks/59758",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "asya",
+    "title": "Asya",
+    "author": "Ivan Turgenev",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/asya/ru.epub",
+        "title": "Ася",
+        "source": "https://ilibrary.ru/text/1097/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/asya/en.epub",
+        "title": "Annouchka: A Tale",
+        "source": "https://www.gutenberg.org/ebooks/39427",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/asya/fi.epub",
+        "title": "Asja",
+        "source": "https://www.gutenberg.org/ebooks/32526",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "mumu",
+    "title": "Mumu",
+    "author": "Ivan Turgenev",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/mumu/ru.epub",
+        "title": "Муму",
+        "source": "https://ilibrary.ru/text/1250/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "fi",
+        "file": "books/mumu/fi.epub",
+        "title": "Mumu",
+        "source": "https://www.gutenberg.org/ebooks/78864",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "hero-of-our-time",
+    "title": "A Hero of Our Time",
+    "author": "Mikhail Lermontov",
+    "originalLanguage": "ru",
+    "editions": [
+      {
+        "language": "ru",
+        "file": "books/hero-of-our-time/ru.epub",
+        "title": "Герой нашего времени",
+        "source": "https://ilibrary.ru/text/12/index.html",
+        "rights": "Original work in public domain; source text from А. Комаров library"
+      },
+      {
+        "language": "en",
+        "file": "books/hero-of-our-time/en.epub",
+        "title": "A Hero of Our Time",
+        "source": "https://www.gutenberg.org/ebooks/913",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "alice-in-wonderland",
+    "title": "Alice’s Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "language": "en",
+        "file": "books/alice-in-wonderland/en.epub",
+        "title": "Alice's Adventures in Wonderland",
+        "source": "https://www.gutenberg.org/ebooks/11",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/alice-in-wonderland/fi.epub",
+        "title": "Liisan seikkailut ihmemaassa",
+        "source": "https://www.gutenberg.org/ebooks/46569",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fr",
+        "file": "books/alice-in-wonderland/fr.epub",
+        "title": "Aventures d'Alice au pays des merveilles",
+        "source": "https://www.gutenberg.org/ebooks/55456",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "de",
+        "file": "books/alice-in-wonderland/de.epub",
+        "title": "Alice's Abenteuer im Wunderland",
+        "source": "https://www.gutenberg.org/ebooks/19778",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "pride-and-prejudice",
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "language": "en",
+        "file": "books/pride-and-prejudice/en.epub",
+        "title": "Pride and Prejudice",
+        "source": "https://www.gutenberg.org/ebooks/1342",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/pride-and-prejudice/fi.epub",
+        "title": "Ylpeys ja ennakkoluulo",
+        "source": "https://www.gutenberg.org/ebooks/45186",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "tom-sawyer",
+    "title": "The Adventures of Tom Sawyer",
+    "author": "Mark Twain",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "language": "en",
+        "file": "books/tom-sawyer/en.epub",
+        "title": "The Adventures of Tom Sawyer, Complete",
+        "source": "https://www.gutenberg.org/ebooks/74",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "de",
+        "file": "books/tom-sawyer/de.epub",
+        "title": "Die Abenteuer Tom Sawyers",
+        "source": "https://www.gutenberg.org/ebooks/30165",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/tom-sawyer/fi.epub",
+        "title": "Tom Sawyer: Koulupojan historia",
+        "source": "https://www.gutenberg.org/ebooks/45333",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "treasure-island",
+    "title": "Treasure Island",
+    "author": "Robert Louis Stevenson",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "language": "en",
+        "file": "books/treasure-island/en.epub",
+        "title": "Treasure Island",
+        "source": "https://www.gutenberg.org/ebooks/120",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "es",
+        "file": "books/treasure-island/es.epub",
+        "title": "La isla del tesoro",
+        "source": "https://www.gutenberg.org/ebooks/45438",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "de",
+        "file": "books/treasure-island/de.epub",
+        "title": "Die Schatzinsel: Roman",
+        "source": "https://www.gutenberg.org/ebooks/49424",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "jekyll-and-hyde",
+    "title": "The Strange Case of Dr Jekyll and Mr Hyde",
+    "author": "Robert Louis Stevenson",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "language": "en",
+        "file": "books/jekyll-and-hyde/en.epub",
+        "title": "The strange case of Dr. Jekyll and Mr. Hyde",
+        "source": "https://www.gutenberg.org/ebooks/43",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "es",
+        "file": "books/jekyll-and-hyde/es.epub",
+        "title": "El caso extraño del Doctor Jekyll",
+        "source": "https://www.gutenberg.org/ebooks/62627",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "ja",
+        "file": "books/jekyll-and-hyde/ja.epub",
+        "title": "ジーキル博士とハイド氏の怪事件",
+        "source": "https://www.aozora.gr.jp/cards/000888/card33205.html",
+        "rights": "Aozora Bunko marks the work and contributors as out of copyright in Japan; EPUB created from source text"
+      }
+    ]
+  },
+  {
+    "id": "dorian-gray",
+    "title": "The Picture of Dorian Gray",
+    "author": "Oscar Wilde",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "language": "en",
+        "file": "books/dorian-gray/en.epub",
+        "title": "The Picture of Dorian Gray",
+        "source": "https://www.gutenberg.org/ebooks/174",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fr",
+        "file": "books/dorian-gray/fr.epub",
+        "title": "Le portrait de Dorian Gray",
+        "source": "https://www.gutenberg.org/ebooks/14192",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "de",
+        "file": "books/dorian-gray/de.epub",
+        "title": "Das Bildnis des Dorian Gray",
+        "source": "https://www.gutenberg.org/ebooks/44238",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/dorian-gray/fi.epub",
+        "title": "Dorian Grayn muotokuva",
+        "source": "https://www.gutenberg.org/ebooks/47574",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "faust",
+    "title": "Faust, Part One",
+    "author": "Johann Wolfgang von Goethe",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "language": "de",
+        "file": "books/faust/de.epub",
+        "title": "Faust: Der Tragödie erster Teil",
+        "source": "https://www.gutenberg.org/ebooks/2229",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/faust/en.epub",
+        "title": "Faust — Part 1",
+        "source": "https://www.gutenberg.org/ebooks/3023",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/faust/fi.epub",
+        "title": "Faust I",
+        "source": "https://www.gutenberg.org/ebooks/18348",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fr",
+        "file": "books/faust/fr.epub",
+        "title": "Faust [première partie]",
+        "source": "https://www.gutenberg.org/ebooks/54202",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "es",
+        "file": "books/faust/es.epub",
+        "title": "Fausto: Primera parte",
+        "source": "https://www.gutenberg.org/ebooks/68566",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "metamorphosis",
+    "title": "The Metamorphosis",
+    "author": "Franz Kafka",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "language": "de",
+        "file": "books/metamorphosis/de.epub",
+        "title": "Die Verwandlung",
+        "source": "https://www.gutenberg.org/ebooks/22367",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "ja",
+        "file": "books/metamorphosis/ja.epub",
+        "title": "変身",
+        "source": "https://www.aozora.gr.jp/cards/001235/card49866.html",
+        "rights": "Aozora Bunko marks the work and contributors as out of copyright in Japan; EPUB created from source text"
+      }
+    ]
+  },
+  {
+    "id": "the-trial",
+    "title": "The Trial",
+    "author": "Franz Kafka",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "language": "de",
+        "file": "books/the-trial/de.epub",
+        "title": "Der Prozess: Roman",
+        "source": "https://www.gutenberg.org/ebooks/69327",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "es",
+        "file": "books/the-trial/es.epub",
+        "title": "El proceso",
+        "source": "https://www.gutenberg.org/ebooks/77334",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "siddhartha",
+    "title": "Siddhartha",
+    "author": "Hermann Hesse",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "language": "de",
+        "file": "books/siddhartha/de.epub",
+        "title": "Siddhartha: eine indische Dichtung",
+        "source": "https://www.gutenberg.org/ebooks/2499",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/siddhartha/en.epub",
+        "title": "Siddhartha",
+        "source": "https://www.gutenberg.org/ebooks/2500",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "peter-camenzind",
+    "title": "Peter Camenzind",
+    "author": "Hermann Hesse",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "language": "de",
+        "file": "books/peter-camenzind/de.epub",
+        "title": "Peter Camenzind",
+        "source": "https://www.gutenberg.org/ebooks/41051",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/peter-camenzind/fi.epub",
+        "title": "Peter Camenzind",
+        "source": "https://www.gutenberg.org/ebooks/52989",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "don-quixote",
+    "title": "Don Quixote",
+    "author": "Miguel de Cervantes",
+    "originalLanguage": "es",
+    "editions": [
+      {
+        "language": "es",
+        "file": "books/don-quixote/es.epub",
+        "title": "Don Quijote",
+        "source": "https://www.gutenberg.org/ebooks/2000",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/don-quixote/en.epub",
+        "title": "Don Quixote",
+        "source": "https://www.gutenberg.org/ebooks/996",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fr",
+        "file": "books/don-quixote/fr.epub",
+        "title": "L'ingénieux chevalier Don Quichotte de la Manche",
+        "source": "https://www.gutenberg.org/ebooks/42524",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "marianela",
+    "title": "Marianela",
+    "author": "Benito Pérez Galdós",
+    "originalLanguage": "es",
+    "editions": [
+      {
+        "language": "es",
+        "file": "books/marianela/es.epub",
+        "title": "Marianela",
+        "source": "https://www.gutenberg.org/ebooks/17340",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/marianela/en.epub",
+        "title": "Marianela",
+        "source": "https://www.gutenberg.org/ebooks/48818",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "trafalgar",
+    "title": "Trafalgar",
+    "author": "Benito Pérez Galdós",
+    "originalLanguage": "es",
+    "editions": [
+      {
+        "language": "es",
+        "file": "books/trafalgar/es.epub",
+        "title": "Trafalgar",
+        "source": "https://www.gutenberg.org/ebooks/16961",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/trafalgar/en.epub",
+        "title": "Trafalgar: A Tale",
+        "source": "https://www.gutenberg.org/ebooks/47980",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "candide",
+    "title": "Candide",
+    "author": "Voltaire",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/candide/fr.epub",
+        "title": "Candide, ou l'optimisme",
+        "source": "https://www.gutenberg.org/ebooks/4650",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/candide/en.epub",
+        "title": "Candide",
+        "source": "https://www.gutenberg.org/ebooks/19942",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/candide/fi.epub",
+        "title": "Candide; Eli, Avosydämisen ja vilpittömän nuoren miehen ihmeelliset seikkailut",
+        "source": "https://www.gutenberg.org/ebooks/52336",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "madame-bovary",
+    "title": "Madame Bovary",
+    "author": "Gustave Flaubert",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/madame-bovary/fr.epub",
+        "title": "Madame Bovary",
+        "source": "https://www.gutenberg.org/ebooks/14155",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/madame-bovary/en.epub",
+        "title": "Madame Bovary",
+        "source": "https://www.gutenberg.org/ebooks/2413",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "de",
+        "file": "books/madame-bovary/de.epub",
+        "title": "Frau Bovary",
+        "source": "https://www.gutenberg.org/ebooks/15711",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "around-the-world",
+    "title": "Around the World in Eighty Days",
+    "author": "Jules Verne",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/around-the-world/fr.epub",
+        "title": "Le tour du monde en quatre-vingts jours",
+        "source": "https://www.gutenberg.org/ebooks/800",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/around-the-world/en.epub",
+        "title": "Around the World in Eighty Days",
+        "source": "https://www.gutenberg.org/ebooks/103",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/around-the-world/fi.epub",
+        "title": "Maan ympäri 80 päivässä",
+        "source": "https://www.gutenberg.org/ebooks/46393",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "twenty-thousand-leagues",
+    "title": "Twenty Thousand Leagues under the Sea",
+    "author": "Jules Verne",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/twenty-thousand-leagues/fr.epub",
+        "title": "Vingt mille Lieues Sous Les Mers — Complete",
+        "source": "https://www.gutenberg.org/ebooks/5097",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/twenty-thousand-leagues/en.epub",
+        "title": "Twenty Thousand Leagues under the Sea",
+        "source": "https://www.gutenberg.org/ebooks/164",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/twenty-thousand-leagues/fi.epub",
+        "title": "Sukelluslaivalla maapallon ympäri",
+        "source": "https://www.gutenberg.org/ebooks/48255",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "journey-to-the-center",
+    "title": "Journey to the Centre of the Earth",
+    "author": "Jules Verne",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/journey-to-the-center/fr.epub",
+        "title": "Voyage au Centre de la Terre",
+        "source": "https://www.gutenberg.org/ebooks/4791",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/journey-to-the-center/en.epub",
+        "title": "A Journey into the Interior of the Earth",
+        "source": "https://www.gutenberg.org/ebooks/3748",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/journey-to-the-center/fi.epub",
+        "title": "Matkustus maan keskipisteeseen",
+        "source": "https://www.gutenberg.org/ebooks/48460",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "five-weeks",
+    "title": "Five Weeks in a Balloon",
+    "author": "Jules Verne",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/five-weeks/fr.epub",
+        "title": "Cinq Semaines En Ballon",
+        "source": "https://www.gutenberg.org/ebooks/4548",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/five-weeks/en.epub",
+        "title": "Five Weeks in a Balloon\r",
+        "source": "https://www.gutenberg.org/ebooks/3526",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "fi",
+        "file": "books/five-weeks/fi.epub",
+        "title": "Viisi viikkoa ilmapallossa",
+        "source": "https://www.gutenberg.org/ebooks/49189",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "notre-dame",
+    "title": "Notre-Dame de Paris",
+    "author": "Victor Hugo",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/notre-dame/fr.epub",
+        "title": "Notre-Dame de Paris",
+        "source": "https://www.gutenberg.org/ebooks/19657",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/notre-dame/en.epub",
+        "title": "Notre-Dame de Paris",
+        "source": "https://www.gutenberg.org/ebooks/2610",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "eugenie-grandet",
+    "title": "Eugénie Grandet",
+    "author": "Honoré de Balzac",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/eugenie-grandet/fr.epub",
+        "title": "Eugénie Grandet",
+        "source": "https://www.gutenberg.org/ebooks/11049",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/eugenie-grandet/en.epub",
+        "title": "Eugenie Grandet",
+        "source": "https://www.gutenberg.org/ebooks/1715",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "red-and-black",
+    "title": "The Red and the Black",
+    "author": "Stendhal",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/red-and-black/fr.epub",
+        "title": "Le rouge et le noir: chronique du XIXe siècle",
+        "source": "https://www.gutenberg.org/ebooks/798",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/red-and-black/en.epub",
+        "title": "Red and Black",
+        "source": "https://www.gutenberg.org/ebooks/65971",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "black-tulip",
+    "title": "The Black Tulip",
+    "author": "Alexandre Dumas",
+    "originalLanguage": "fr",
+    "editions": [
+      {
+        "language": "fr",
+        "file": "books/black-tulip/fr.epub",
+        "title": "La Tulipe Noire",
+        "source": "https://www.gutenberg.org/ebooks/1910",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/black-tulip/en.epub",
+        "title": "The black tulip",
+        "source": "https://www.gutenberg.org/ebooks/965",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "seven-brothers",
+    "title": "Seven Brothers",
+    "author": "Aleksis Kivi",
+    "originalLanguage": "fi",
+    "editions": [
+      {
+        "language": "fi",
+        "file": "books/seven-brothers/fi.epub",
+        "title": "Seitsemän veljestä",
+        "source": "https://www.gutenberg.org/ebooks/11940",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/seven-brothers/en.epub",
+        "title": "Seven brothers",
+        "source": "https://www.gutenberg.org/ebooks/79566",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "kalevala",
+    "title": "Kalevala",
+    "author": "Elias Lönnrot",
+    "originalLanguage": "fi",
+    "editions": [
+      {
+        "language": "fi",
+        "file": "books/kalevala/fi.epub",
+        "title": "Kalevala",
+        "source": "https://www.gutenberg.org/ebooks/7000",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      },
+      {
+        "language": "en",
+        "file": "books/kalevala/en.epub",
+        "title": "Kalevala : the Epic Poem of Finland — Complete",
+        "source": "https://www.gutenberg.org/ebooks/5186",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  },
+  {
+    "id": "botchan",
+    "title": "Botchan",
+    "author": "Natsume Sōseki",
+    "originalLanguage": "ja",
+    "editions": [
+      {
+        "language": "ja",
+        "file": "books/botchan/ja.epub",
+        "title": "坊っちゃん",
+        "source": "https://www.aozora.gr.jp/cards/000148/card752.html",
+        "rights": "Aozora Bunko copyright expired; original Japanese work"
+      },
+      {
+        "language": "en",
+        "file": "books/botchan/en.epub",
+        "title": "Botchan (Master Darling)",
+        "source": "https://www.gutenberg.org/ebooks/8868",
+        "rights": "Public domain in the USA (Project Gutenberg)"
+      }
+    ]
+  }
+]
