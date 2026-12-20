@@ -330,7 +330,7 @@ dialog p { color: var(--muted); line-height: 1.5; }
 .example-option span { font-size: 12px; color: var(--muted); }
 .example-details { padding: 18px 22px; min-width: 0; }
 .example-details h2 { font-size: 20px; }
-.example-author, .example-status { margin: 6px 0 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.example-language, .example-status { margin: 6px 0 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .example-fields { display: grid; gap: 10px; }
 .example-fields label { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
 .example-fields select { width: 100%; min-width: 0; min-height: 38px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
