@@ -34,7 +34,7 @@ function updateFileName(slot: Slot) {
     label.textContent = "Drop an EPUB or browse";
     label.removeAttribute("title");
   }
-  el<HTMLInputElement>(slot).setAttribute("aria-label", `${slot === "source" ? "Original" : "Translation"}${name ? `: ${name}` : ""}`);
+  el<HTMLInputElement>(slot).setAttribute("aria-label", `${slot === "source" ? "Edition" : "Translation"}${name ? `: ${name}` : ""}`);
   el(`${slot}-card`).querySelector(".browse")!.textContent = name ? "Replace file" : "Choose file";
 }
 
