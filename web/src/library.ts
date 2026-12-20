@@ -6,6 +6,14 @@ const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const languageName = (code: string) => languageNames.of(code) ?? code;
 
+function workByline(work: Work): string {
+  const languages = new Set(work.editions.map(edition => edition.language));
+  const first = languages.has(work.originalLanguage) ? [work.originalLanguage] : [];
+  const remaining = [...languages].filter(code => code !== work.originalLanguage).sort();
+  const codes = [...first, ...remaining].join(", ");
+  return codes ? `${work.author}: ${codes}` : work.author;
+}
+
 export function initLibrary(onLoading: () => void, onPair: (original: File, translation: File) => void, onError: (message: string) => void) {
   const work = byId<HTMLElement>("library-work");
   const title = byId("library-title");
@@ -98,7 +106,7 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
           const name = document.createElement("strong");
           name.textContent = item.title;
           const byline = document.createElement("span");
-          byline.textContent = item.author;
+          byline.textContent = workByline(item);
           option.append(name, byline);
           return option;
         }));
