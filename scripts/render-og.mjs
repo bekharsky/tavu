@@ -88,7 +88,7 @@ try {
     ctx.fillText("EPUB  /  LOCAL PROCESSING", 73, 529);
     return canvas.toDataURL("image/png").split(",")[1];
   }, { artUrl: await dataUrl("design/og-book.png"), iconUrl: await dataUrl("web/public/tavu-icon.png") });
-  await writeFile(fileURLToPath(new URL("web/public/og-image.png", root)), Buffer.from(result, "base64"));
+  await writeFile(fileURLToPath(new URL("web/public/og-image-v2.png", root)), Buffer.from(result, "base64"));
 } finally {
   await browser.close();
 }
