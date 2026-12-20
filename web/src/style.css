@@ -331,7 +331,7 @@ dialog p { color: var(--muted); line-height: 1.5; }
 .example-details { padding: 18px 22px; min-width: 0; }
 .example-details h2 { font-size: 20px; line-height: 1.25; }
 .example-language { margin: 5px 0 18px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.example-fields { display: grid; gap: 12px; }
+.example-fields { display: grid; gap: 12px; margin-top: 24px; }
 .example-field { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
 .edition-select { position: relative; min-width: 0; }
 .edition-trigger {
@@ -352,7 +352,7 @@ dialog p { color: var(--muted); line-height: 1.5; }
 }
 .opens-up .edition-menu { top: auto; bottom: calc(100% + 4px); }
 .edition-option { display: grid; gap: 2px; padding: 7px; border-radius: 6px; cursor: pointer; }
-.edition-option.active, .edition-option:hover { background: var(--selected); color: var(--selected-ink); }
+.edition-option[aria-selected="true"], .edition-option.active, .edition-option:hover { background: var(--selected); color: var(--selected-ink); }
 .panel-loader { position: absolute; z-index: 2; right: 10px; bottom: 10px; display: grid; place-items: center; }
 .spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--button); border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

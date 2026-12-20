@@ -11,7 +11,6 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
   const title = byId("library-title");
   const original = new EditionSelect(byId("library-original"), "edition-label", languageName, () => { void loadPair(); });
   const translation = new EditionSelect(byId("library-translation"), "translation-label", languageName, () => { void loadPair(); });
-  const language = byId("library-language");
   const loader = byId("library-loader");
   const setLoading = (loading: boolean) => { loader.hidden = !loading; };
   let catalog: Work[] = [];
@@ -34,12 +33,12 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     const item = current();
     if (!item) return;
     title.textContent = item.title;
-    language.textContent = `Original language: ${languageName(item.originalLanguage)}`;
     const first = item.originalLanguage;
     const second = (item.editions.find(e => e.language !== first && e.language === "en")
       ?? item.editions.find(e => e.language !== first))!.language;
-    original.setOptions(item.editions, first);
-    translation.setOptions(item.editions.filter(e => e.language !== first), second);
+    const options = item.editions.map(e => ({ ...e, original: e.language === item.originalLanguage }));
+    original.setOptions(options, first);
+    translation.setOptions(options.filter(e => e.language !== first), second);
     setEnabled(enabled);
   }
 
@@ -50,7 +49,7 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     const translations = item.editions.filter(e => e.language !== original.value);
     const next = translations.find(e => e.language === translation.value)
       ?? translations.find(e => e.language === "en") ?? translations[0];
-    translation.setOptions(translations, next.language);
+    translation.setOptions(translations.map(e => ({ ...e, original: e.language === item.originalLanguage })), next.language);
     translation.setDisabled(!enabled);
     const a = item.editions.find(e => e.language === original.value);
     const b = item.editions.find(e => e.language === translation.value);

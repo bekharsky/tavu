@@ -1,4 +1,4 @@
-export type EditionOption = { language: string; title: string };
+export type EditionOption = { language: string; title: string; original?: boolean };
 
 export class EditionSelect {
   private button: HTMLButtonElement;
@@ -72,7 +72,7 @@ export class EditionSelect {
       name.textContent = option.title;
       const language = document.createElement("span");
       language.className = "edition-language";
-      language.textContent = this.languageName(option.language);
+      language.textContent = this.languageLabel(option);
       row.append(name, language);
       return row;
     }));
@@ -86,11 +86,15 @@ export class EditionSelect {
     if (this.disabled) this.close();
   }
 
+  private languageLabel(option: EditionOption) {
+    return this.languageName(option.language) + (option.original ? ", Original" : "");
+  }
+
   private renderValue() {
     const option = this.options.find(item => item.language === this.selected);
     this.name.textContent = option?.title ?? "";
     this.name.title = option?.title ?? "";
-    this.language.textContent = option ? this.languageName(option.language) : "";
+    this.language.textContent = option ? this.languageLabel(option) : "";
     for (const [index, row] of Array.from(this.list.children).entries()) {
       row.setAttribute("aria-selected", String(this.options[index].language === this.selected));
     }
