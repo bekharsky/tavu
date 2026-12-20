@@ -1,4 +1,5 @@
-type Edition = { language: string; file: string };
+import { EditionSelect } from "./edition-select";
+type Edition = { language: string; file: string; title: string };
 type Work = { id: string; title: string; author: string; originalLanguage: string; editions: Edition[] };
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -8,10 +9,11 @@ const languageName = (code: string) => languageNames.of(code) ?? code;
 export function initLibrary(onLoading: () => void, onPair: (original: File, translation: File) => void, onError: (message: string) => void) {
   const work = byId<HTMLElement>("library-work");
   const title = byId("library-title");
-  const original = byId<HTMLSelectElement>("library-original");
-  const translation = byId<HTMLSelectElement>("library-translation");
+  const original = new EditionSelect(byId("library-original"), "edition-label", languageName, () => { void loadPair(); });
+  const translation = new EditionSelect(byId("library-translation"), "translation-label", languageName, () => { void loadPair(); });
   const language = byId("library-language");
-  const status = byId("library-status");
+  const loader = byId("library-loader");
+  const setLoading = (loading: boolean) => { loader.hidden = !loading; };
   let catalog: Work[] = [];
   let selectedId = "";
   let generation = 0;
@@ -24,24 +26,20 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     enabled = value;
     work.setAttribute("aria-disabled", String(!value));
     work.tabIndex = value ? 0 : -1;
-    original.disabled = !value || !original.options.length;
-    translation.disabled = !value || !translation.options.length;
+    original.setDisabled(!value);
+    translation.setDisabled(!value);
   }
 
   function languages() {
     const item = current();
-    original.replaceChildren();
-    translation.replaceChildren();
     if (!item) return;
     title.textContent = item.title;
     language.textContent = `Original language: ${languageName(item.originalLanguage)}`;
-    for (const edition of item.editions) {
-      original.add(new Option(languageName(edition.language), edition.language));
-      translation.add(new Option(languageName(edition.language), edition.language));
-    }
-    original.value = item.originalLanguage;
-    translation.value = (item.editions.find(e => e.language !== item.originalLanguage && e.language === "en")
-      ?? item.editions.find(e => e.language !== item.originalLanguage))!.language;
+    const first = item.originalLanguage;
+    const second = (item.editions.find(e => e.language !== first && e.language === "en")
+      ?? item.editions.find(e => e.language !== first))!.language;
+    original.setOptions(item.editions, first);
+    translation.setOptions(item.editions.filter(e => e.language !== first), second);
     setEnabled(enabled);
   }
 
@@ -49,16 +47,16 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
     const item = current();
     const version = ++generation;
     if (!active || !item) return;
-    if (original.value === translation.value) {
-      const other = item.editions.find(e => e.language !== original.value);
-      if (other) translation.value = other.language;
-    }
+    const translations = item.editions.filter(e => e.language !== original.value);
+    const next = translations.find(e => e.language === translation.value)
+      ?? translations.find(e => e.language === "en") ?? translations[0];
+    translation.setOptions(translations, next.language);
+    translation.setDisabled(!enabled);
     const a = item.editions.find(e => e.language === original.value);
     const b = item.editions.find(e => e.language === translation.value);
     if (!a || !b) return;
     onLoading();
-    status.hidden = false;
-    status.textContent = "Loading editions…";
+    setLoading(true);
     try {
       const load = async (edition: Edition) => {
         const response = await fetch(new URL(`./library/${edition.file}`, document.baseURI));
@@ -68,10 +66,10 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
       const [first, second] = await Promise.all([load(a), load(b)]);
       if (!active || version !== generation) return;
       onPair(first, second);
-      status.hidden = true;
+      setLoading(false);
     } catch (error) {
       if (!active || version !== generation) return;
-      status.textContent = "Could not load the editions. Change the selection to retry.";
+      setLoading(false);
       onError(String(error));
     }
   }
@@ -79,9 +77,8 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
   async function activate(value: boolean) {
     active = value;
     generation++;
-    if (!value) return;
-    status.hidden = false;
-    status.textContent = "Loading examples…";
+    if (!value) { setLoading(false); return; }
+    setLoading(true);
     catalogRequest ??= fetch(new URL("./library/catalog.json", document.baseURI))
       .then(response => { if (!response.ok) throw new Error("Could not load examples."); return response.json() as Promise<Work[]>; })
       .then(items => {
@@ -108,7 +105,7 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
       if (active) await loadPair();
     } catch (error) {
       if (!active) return;
-      status.textContent = "Examples are unavailable.";
+      setLoading(false);
       onError(String(error));
     }
   }
@@ -139,7 +136,5 @@ export function initLibrary(onLoading: () => void, onPair: (original: File, tran
       : event.key === "Home" ? 0 : event.key === "End" ? catalog.length - 1 : -1;
     if (next >= 0) { event.preventDefault(); selectWork(next, true); }
   });
-  original.addEventListener("change", () => { void loadPair(); });
-  translation.addEventListener("change", () => { void loadPair(); });
   return { activate, setEnabled };
 }

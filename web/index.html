@@ -57,6 +57,7 @@
         <button id="examples-tab" type="button" role="tab" aria-selected="false" aria-controls="examples-panel" tabindex="-1">Examples</button>
       </div>
       <div class="input-panel">
+        <div id="library-loader" class="panel-loader" role="status" hidden><span class="spinner" aria-hidden="true"></span><span class="sr-only">Loading editions</span></div>
         <section id="examples-panel" role="tabpanel" aria-labelledby="examples-tab" hidden>
           <div class="example-browser">
             <div id="library-work" class="example-list" role="listbox" aria-label="Book" tabindex="0"></div>
@@ -64,10 +65,9 @@
               <h2 id="library-title"></h2>
               <p id="library-language" class="example-language"></p>
               <div class="example-fields">
-                <label>Edition <select id="library-original" disabled></select></label>
-                <label>Translation <select id="library-translation" disabled></select></label>
+                <div class="example-field"><span id="edition-label">Edition</span><div id="library-original"></div></div>
+                <div class="example-field"><span id="translation-label">Translation</span><div id="library-translation"></div></div>
               </div>
-              <p id="library-status" class="example-status" role="status" hidden></p>
             </div>
           </div>
         </section>
