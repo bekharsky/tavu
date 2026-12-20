@@ -66,20 +66,16 @@ try {
     l.fillRect(0, 0, 640, 370);
     ctx.drawImage(layer, 550, 130);
 
-    ctx.drawImage(icon, 67, 109, 64, 64);
+    ctx.drawImage(icon, 67, 174, 64, 64);
     ctx.fillStyle = "#203a30";
     ctx.font = "700 43px 'Helvetica Neue', Arial, sans-serif";
-    ctx.fillText("Tavu", 145, 155);
+    ctx.fillText("Tavu", 145, 220);
     ctx.font = "bold 62px Georgia, serif";
-    ctx.fillText("Parallel Book", 70, 298);
-    ctx.fillText("Creator", 70, 372);
-    ctx.fillStyle = "#46594e";
-    ctx.font = "400 26px 'Helvetica Neue', Arial, sans-serif";
-    ctx.fillText("Read originals alongside", 73, 450);
-    ctx.fillText("their translations.", 73, 485);
+    ctx.fillText("Parallel Book", 70, 363);
+    ctx.fillText("Creator", 70, 437);
     return canvas.toDataURL("image/png").split(",")[1];
   }, { artUrl: await dataUrl("design/og-book.png"), iconUrl: await dataUrl("web/public/tavu-icon.png") });
-  await writeFile(fileURLToPath(new URL("web/public/og-image-v3.png", root)), Buffer.from(result, "base64"));
+  await writeFile(fileURLToPath(new URL("web/public/og-image-v4.png", root)), Buffer.from(result, "base64"));
 } finally {
   await browser.close();
 }
