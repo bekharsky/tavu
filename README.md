@@ -56,3 +56,7 @@ Choose **Examples** to select a work and two editions, or use **Choose files** t
 supply EPUBs. Choose files is selected on launch. Edition source and rights notes
 are recorded in `web/public/library/catalog.json` and the library README.
 Copyright status varies by country and translation.
+
+### Example edition rights
+
+See the [edition-by-edition source and rights audit](docs/example-library-rights-audit.md). The library is limited to preliminarily reviewed editions. The audit records excluded editions and remaining limitations.
