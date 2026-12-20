@@ -66,29 +66,20 @@ try {
     l.fillRect(0, 0, 640, 370);
     ctx.drawImage(layer, 550, 130);
 
-    ctx.drawImage(icon, 67, 69, 64, 64);
+    ctx.drawImage(icon, 67, 109, 64, 64);
     ctx.fillStyle = "#203a30";
     ctx.font = "700 43px 'Helvetica Neue', Arial, sans-serif";
-    ctx.fillText("Tavu", 145, 115);
+    ctx.fillText("Tavu", 145, 155);
     ctx.font = "bold 62px Georgia, serif";
-    ctx.fillText("Parallel Book", 70, 258);
-    ctx.fillText("Creator", 70, 332);
+    ctx.fillText("Parallel Book", 70, 298);
+    ctx.fillText("Creator", 70, 372);
     ctx.fillStyle = "#46594e";
     ctx.font = "400 26px 'Helvetica Neue', Arial, sans-serif";
-    ctx.fillText("Read originals alongside", 73, 410);
-    ctx.fillText("their translations.", 73, 445);
-    ctx.strokeStyle = "#8b9b81";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(73, 494);
-    ctx.lineTo(423, 494);
-    ctx.stroke();
-    ctx.fillStyle = "#53685a";
-    ctx.font = "500 18px 'Helvetica Neue', Arial, sans-serif";
-    ctx.fillText("EPUB  /  LOCAL PROCESSING", 73, 529);
+    ctx.fillText("Read originals alongside", 73, 450);
+    ctx.fillText("their translations.", 73, 485);
     return canvas.toDataURL("image/png").split(",")[1];
   }, { artUrl: await dataUrl("design/og-book.png"), iconUrl: await dataUrl("web/public/tavu-icon.png") });
-  await writeFile(fileURLToPath(new URL("web/public/og-image-v2.png", root)), Buffer.from(result, "base64"));
+  await writeFile(fileURLToPath(new URL("web/public/og-image-v3.png", root)), Buffer.from(result, "base64"));
 } finally {
   await browser.close();
 }
