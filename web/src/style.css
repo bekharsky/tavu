@@ -131,7 +131,11 @@ button:disabled { cursor: not-allowed; }
 .settings-icon { --icon: url("../public/icons/settings-2.svg"); }
 .theme-icon { --icon: url("../public/icons/moon.svg"); }
 [data-theme="dark"] .theme-icon { --icon: url("../public/icons/sun.svg"); }
-main { width: var(--shell); margin: 12px auto 0; }
+main {
+  width: var(--shell);
+  margin: 12px auto 0;
+  padding-bottom: max(clamp(24px, 4vw, 48px), env(safe-area-inset-bottom));
+}
 .workbench, .result {
   background: var(--surface);
   border: 1px solid var(--line);
