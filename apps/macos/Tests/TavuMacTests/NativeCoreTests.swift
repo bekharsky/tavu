@@ -1720,8 +1720,8 @@ import Testing
     }
 }
 
-@Test func multilingualMLXEmbeddingsMatchMeaningAcrossLanguages() async throws {
-    guard ProcessInfo.processInfo.environment["TAVU_TEST_MLX"] == "1" else { return }
+@Test(.enabled(if: ProcessInfo.processInfo.environment["TAVU_TEST_MLX"] == "1"))
+func multilingualMLXEmbeddingsMatchMeaningAcrossLanguages() async throws {
     let provider = try await MLXSentenceEmbeddingProvider.load()
     let vectors = try await provider.vectors(for: [
         "It was a wonderful night, the kind that can only happen when we are young.",
@@ -1737,8 +1737,8 @@ import Testing
     #expect(cosine(vectors[0], vectors[1]) > cosine(vectors[0], vectors[2]))
 }
 
-@Test func benchmarksMLXEmbeddingThroughputWhenRequested() async throws {
-    guard ProcessInfo.processInfo.environment["TAVU_BENCHMARK_MLX"] == "1" else { return }
+@Test(.enabled(if: ProcessInfo.processInfo.environment["TAVU_BENCHMARK_MLX"] == "1"))
+func benchmarksMLXEmbeddingThroughputWhenRequested() async throws {
     let provider = try await MLXSentenceEmbeddingProvider.load()
     let texts = (0..<2048).map { "Sentence \($0) has enough words to resemble a short paragraph from a real book." }
     let started = Date()
@@ -1748,7 +1748,8 @@ import Testing
     #expect(vectors.count == texts.count)
 }
 
-@Test func buildsExternalBilingualEpubWithMLXWhenProvided() async throws {
+@Test(.enabled(if: ProcessInfo.processInfo.environment["TAVU_TEST_MLX"] == "1" && ProcessInfo.processInfo.environment["TAVU_BILINGUAL_SOURCE"] != nil && ProcessInfo.processInfo.environment["TAVU_BILINGUAL_TRANSLATION"] != nil))
+func buildsExternalBilingualEpubWithMLXWhenProvided() async throws {
     let environment = ProcessInfo.processInfo.environment
     guard let source = environment["TAVU_BILINGUAL_SOURCE"],
           let translation = environment["TAVU_BILINGUAL_TRANSLATION"],
@@ -2252,8 +2253,8 @@ private func compactShadedPanelTestImage() -> CGImage? {
     #expect(throws: ZipError.self) { try NativeEPUBParser().parse(url: url) }
 }
 
-@MainActor @Test func cancelledSaveCanRetryWithoutReplacingEitherEdition() async throws {
-    guard ProcessInfo.processInfo.environment["TAVU_TEST_MLX"] == "1" else { return }
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["TAVU_TEST_MLX"] == "1"))
+func cancelledSaveCanRetryWithoutReplacingEitherEdition() async throws {
     let source = try writeTemporaryEPUB(syntheticBilingualSource())
     let translation = try writeTemporaryEPUB(syntheticBilingualTranslation())
     let destination = source.deletingLastPathComponent().appendingPathComponent("\(UUID()).epub")
