@@ -246,7 +246,7 @@ struct WorkshopView: View {
                         .lineLimit(2)
                         .help(error)
                 }
-                if let warning = model.warning {
+                if !model.running, let warning = model.warning {
                     Button { showingWarning = true } label: {
                         Label("Alignment warning", systemImage: "exclamationmark.triangle")
                     }
@@ -260,6 +260,14 @@ struct WorkshopView: View {
                 Spacer(minLength: 0)
 
                 if model.canSave {
+                    Button(action: model.requestRun) {
+                        Label("Make again", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryActionButtonStyle(color: WorkshopTheme.button, subdued: true))
+                    .frame(width: 128)
+                    .disabled(!model.canRun)
+                    .keyboardShortcut("r", modifiers: .command)
                     Button(action: model.savePreparedBook) {
                         Label("Save EPUB…", systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity)
@@ -267,7 +275,7 @@ struct WorkshopView: View {
                     .buttonStyle(PrimaryActionButtonStyle(color: WorkshopTheme.button))
                     .frame(width: WorkshopLayout.actionWidth)
                     .keyboardShortcut("s", modifiers: .command)
-                } else if model.resultURL != nil {
+                } else if !model.running && model.resultURL != nil {
                     HStack(spacing: 8) {
                         Button(action: model.requestRun) {
                             Label("Make again", systemImage: "arrow.clockwise")

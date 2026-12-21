@@ -41,6 +41,25 @@ try {
   assert.equal(await page.locator("#create").isEnabled(), true);
   await page.locator("#create").click();
   await page.waitForFunction(() => window.testWorkers[2]?.request);
+  await page.evaluate(async () => {
+    const bytes = await (await fetch("/samples/source.epub")).arrayBuffer();
+    const w = window.testWorkers[2];
+    w.emit({ type: "done", runId: w.request.runId, bytes, title: "Previous", pairs: 0, gaps: 0,
+      quality: { warnings: [] }, reading: { source: [], target: [], pairs: [] } });
+  });
+  assert.equal(await page.locator("#result").isVisible(), true);
+  await page.locator("#create").click();
+  await page.waitForFunction(() => window.testWorkers[2]?.request?.runId === 5);
+  await page.evaluate(() => {
+    const w = window.testWorkers[2];
+    w.emit({ type: "error", runId: w.request.runId, message: "Retry failed" });
+  });
+  assert.equal(await page.locator("#result").isVisible(), true);
+  assert.equal(await page.locator("#download").isEnabled(), true);
+  await page.locator("#create").click();
+  await page.waitForFunction(() => window.testWorkers[3]?.request);
+  await page.locator("#cancel").click();
+  assert.equal(await page.locator("#download").isEnabled(), true);
   console.log("Worker recovery, stale messages and cancellation passed.");
 } finally {
   await browser.close();

@@ -17,6 +17,8 @@ export async function windowEmbeddings(
     return tokenWindows(tokens.length ? tokens : [0, 2]).map(tokens => ({ index, tokens }));
   }).sort((a, b) => a.tokens.length - b.tokens.length);
   const counts = new Uint32Array(texts.length);
+  const remaining = new Uint32Array(texts.length);
+  for (const item of prepared) remaining[item.index]++;
   let completed = 0;
   for (let start = 0; start < prepared.length; start += 32) {
     const items = prepared.slice(start, start + 32);
@@ -38,7 +40,8 @@ export async function windowEmbeddings(
     const data = pooled.data;
     if (data.length !== items.length * dimension) throw new Error("Unexpected model output dimensions.");
     items.forEach((item, row) => {
-      if (counts[item.index]++ === 0) completed++;
+      counts[item.index]++;
+      if (--remaining[item.index] === 0) completed++;
       for (let col = 0; col < dimension; col++)
         output[item.index * dimension + col] += Number(data[row * dimension + col]);
     });
