@@ -92,3 +92,15 @@ See the [edition-by-edition source and rights audit](docs/example-library-rights
 ### Theme switch
 
 The switch uses a native button with switch semantics and local CSS. Its design was informed by [Google Chrome Labs' dark-mode toggle](https://github.com/GoogleChromeLabs/dark-mode-toggle) (Apache-2.0). The included sun and moon icons are from [Lucide](https://lucide.dev/) and are distributed with their [ISC license](web/public/icons/LICENSE).
+
+### MLX integration tests
+
+The regular test suite skips GPU integration tests when `TAVU_TEST_MLX` is unset.
+On an Apple silicon Mac with Metal, prepare the model using
+`scripts/fetch-macos-models.sh` (see its `TAVU_MODEL_PYTHON` requirement), then run
+`scripts/test-macos-mlx.sh`. Set `TAVU_MODEL_DIR` to an existing model directory
+or `TAVU_METALLIB` to a matching compiled Metal library if needed. The script
+builds the native core and stages the Metal library beside the test executable.
+Set both `TAVU_BILINGUAL_SOURCE` and `TAVU_BILINGUAL_TRANSLATION` to include an
+external EPUB pair. The manual MLX workflow requires a self-hosted Apple
+silicon runner labeled `mlx` with the model available in the checkout.

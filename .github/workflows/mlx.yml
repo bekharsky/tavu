@@ -1,0 +1,13 @@
+name: MLX integration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mlx:
+    # Requires an Apple silicon machine with a Metal GPU and the model installed.
+    runs-on: [self-hosted, macOS, ARM64, mlx]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-macos-mlx.sh
