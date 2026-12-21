@@ -29,25 +29,15 @@ fn metadata(book: &crate::Book) -> Vec<Segment> {
                 "centered" => 4,
                 _ => 0,
             };
-            let ordinal = if kind == 1 && s.text.chars().count() <= 60 {
-                s.text
-                    .split(|c: char| !c.is_alphanumeric())
-                    .find_map(|word| match word.to_lowercase().as_str() {
-                        "one" | "first" | "первый" | "первая" | "ensimmäinen" | "première"
-                        | "erste" | "primera" => Some(1),
-                        "two" | "second" | "второй" | "вторая" | "toinen" | "deuxième"
-                        | "zweite" | "segunda" => Some(2),
-                        "three" | "third" | "третий" | "третья" | "kolmas" | "troisième"
-                        | "dritte" | "tercera" => Some(3),
-                        "four" | "fourth" | "четвертая" | "четвёртая" | "neljäs" | "quatrième"
-                        | "vierte" | "cuarta" => Some(4),
-                        "five" | "fifth" | "пятая" | "viides" | "cinquième" | "fünfte"
-                        | "quinta" => Some(5),
-                        digits if digits.len() <= 2 => digits.parse().ok(),
-                        _ => None,
-                    })
+            let ordinal = if kind == 0 || kind == 1 {
+                crate::headings::ordinal(&s.text, kind == 1)
             } else {
                 None
+            };
+            let kind = if kind == 0 && ordinal.is_some() {
+                1
+            } else {
+                kind
             };
             Segment {
                 chapter: s.chapter,
