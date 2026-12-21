@@ -324,6 +324,42 @@ pub unsafe extern "C" fn tavu_core_align_json(
     }
 }
 
+/// Structure-only alignment for diagnostics and benchmark baselines.
+pub(super) fn structural(source: &crate::Book, target: &crate::Book) -> Result<Vec<Pair>, String> {
+    use crate::features::{vectors, Passage, WIDTH};
+    let prepare = |book: &crate::Book| {
+        let segments = metadata(book);
+        let passages: Vec<_> = segments
+            .iter()
+            .zip(&book.segments)
+            .map(|(seg, raw)| Passage {
+                text: raw.text.as_str().into(),
+                chapter: seg.chapter,
+                heading: seg.kind == 1,
+                ordinal: seg.ordinal,
+            })
+            .collect();
+        let mut output = vec![0.; passages.len() * WIDTH];
+        if !passages.is_empty() {
+            vectors(&passages, &[], 0, &mut output);
+        }
+        (segments, output)
+    };
+    let (source, left) = prepare(source);
+    let (target, right) = prepare(target);
+    align(
+        Request {
+            source,
+            target,
+            structural: true,
+        },
+        &left,
+        &right,
+        WIDTH,
+        |_| true,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

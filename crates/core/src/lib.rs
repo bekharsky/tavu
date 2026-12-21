@@ -301,6 +301,14 @@ fn align_grid(
     Ok(result)
 }
 
+/// Align using structural features only, for diagnostics and benchmark baselines.
+pub fn align_structural(source: &Book, target: &Book) -> Result<Vec<Pair>, String> {
+    if source.segments.len() > MAX_SEGMENTS || target.segments.len() > MAX_SEGMENTS {
+        return Err("Too many segments".into());
+    }
+    alignment::structural(source, target)
+}
+
 pub fn align_books(
     source: &Book,
     target: &Book,

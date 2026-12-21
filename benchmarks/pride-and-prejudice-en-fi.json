@@ -1,0 +1,134 @@
+{
+  "name": "Pride and Prejudice, opening, English–Finnish",
+  "source": "../web/public/library/books/pride-and-prejudice/en.epub",
+  "target": "../web/public/library/books/pride-and-prejudice/fi.epub",
+  "review": "Assistant compared opening passages; human review pending",
+  "labels": [
+    {
+      "source": [
+        211
+      ],
+      "target": [
+        61
+      ]
+    },
+    {
+      "source": [
+        212
+      ],
+      "target": [
+        62
+      ]
+    },
+    {
+      "source": [
+        213,
+        214
+      ],
+      "target": [
+        63
+      ]
+    },
+    {
+      "source": [
+        215,
+        216
+      ],
+      "target": [
+        64
+      ]
+    },
+    {
+      "source": [
+        217,
+        218
+      ],
+      "target": [
+        65
+      ]
+    },
+    {
+      "source": [
+        219,
+        220
+      ],
+      "target": [
+        66
+      ]
+    },
+    {
+      "source": [
+        221,
+        222
+      ],
+      "target": [
+        67,
+        68
+      ]
+    },
+    {
+      "source": [
+        223
+      ],
+      "target": [
+        69
+      ]
+    },
+    {
+      "source": [
+        226
+      ],
+      "target": [
+        70
+      ]
+    },
+    {
+      "source": [
+        227,
+        228,
+        229
+      ],
+      "target": [
+        71
+      ]
+    },
+    {
+      "source": [
+        230
+      ],
+      "target": [
+        72
+      ]
+    },
+    {
+      "source": [
+        231
+      ],
+      "target": [
+        73
+      ]
+    },
+    {
+      "source": [
+        232
+      ],
+      "target": [
+        74
+      ]
+    },
+    {
+      "source": [
+        233,
+        234,
+        235
+      ],
+      "target": [
+        75,
+        76,
+        77
+      ]
+    }
+  ],
+  "sourceAnchor": "IT is a truth universally",
+  "targetAnchor": "Yleisesti on myönnetty"
+}

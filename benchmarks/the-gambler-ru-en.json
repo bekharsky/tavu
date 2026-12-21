@@ -1,0 +1,123 @@
+{
+  "name": "The Gambler, opening, Russian–English",
+  "source": "../web/public/library/books/the-gambler/ru.epub",
+  "target": "../web/public/library/books/the-gambler/en.epub",
+  "review": "Assistant compared opening passages; human review pending",
+  "labels": [
+    {
+      "source": [
+        4,
+        5
+      ],
+      "target": [
+        15
+      ]
+    },
+    {
+      "source": [
+        6
+      ],
+      "target": [
+        16
+      ]
+    },
+    {
+      "source": [
+        7
+      ],
+      "target": [
+        17
+      ]
+    },
+    {
+      "source": [
+        8
+      ],
+      "target": [
+        18
+      ]
+    },
+    {
+      "source": [
+        9
+      ],
+      "target": [
+        19
+      ]
+    },
+    {
+      "source": [
+        10
+      ],
+      "target": [
+        20,
+        21
+      ]
+    },
+    {
+      "source": [
+        11
+      ],
+      "target": [
+        22
+      ]
+    },
+    {
+      "source": [
+        12,
+        13
+      ],
+      "target": [
+        23,
+        24
+      ]
+    },
+    {
+      "source": [
+        14,
+        15
+      ],
+      "target": [
+        25
+      ]
+    },
+    {
+      "source": [
+        16
+      ],
+      "target": [
+        26
+      ]
+    },
+    {
+      "source": [
+        17,
+        18
+      ],
+      "target": [
+        27
+      ]
+    },
+    {
+      "source": [
+        19,
+        20
+      ],
+      "target": [
+        28
+      ]
+    },
+    {
+      "source": [
+        21,
+        22,
+        23
+      ],
+      "target": [
+        29
+      ]
+    }
+  ],
+  "sourceAnchor": "Наконец я возвратился",
+  "targetAnchor": "At length I returned"
+}
