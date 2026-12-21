@@ -2279,6 +2279,10 @@ func cancelledSaveCanRetryWithoutReplacingEitherEdition() async throws {
     updated.fontSize = originalOptions.fontSize == .large ? .regular : .large
     try model.saveOptions(updated)
     #expect(model.canSave)
+    model.run()
+    model.cancel()
+    while model.running { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(model.canSave)
     model.savePreparedBook()
     #expect(model.error == nil)
     #expect(model.resultURL == destination)
