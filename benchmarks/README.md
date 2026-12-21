@@ -26,3 +26,12 @@ only results using the same fixtures, editions, and embedding model.
 The structural baseline is a diagnostic reference and is not the semantic
 production pipeline. Extend labels across chapters and obtain independent
 bilingual review before setting quality thresholds.
+
+## Model integration checks
+
+Set `TAVU_WEB_MODEL_DIR` to a local Transformers.js MiniLM directory with
+`onnx/model_quantized.onnx`, tokenizer and configuration files to run
+`node --test scripts/test-web-model.mjs`. With the development server running,
+the same variable enables a CPU browser smoke test through `npm run smoke`.
+The smoke test streams local assets to the browser. The macOS MLX integration
+procedure is documented in the root README.

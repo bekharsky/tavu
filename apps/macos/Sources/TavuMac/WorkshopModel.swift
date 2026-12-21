@@ -23,7 +23,6 @@ final class WorkshopModel {
         try updated.store()
         guard options != updated else { return }
         options = updated
-        if !running, pendingOutput != nil { resetResult() }
     }
     var status = "Select files"
     var progress = 0.0
@@ -138,7 +137,6 @@ final class WorkshopModel {
 
     func run() {
         guard canRun else { return }
-        pendingOutput = nil
         let runID = UUID()
         activeRunID = runID
         acceptsProgress = true
@@ -148,8 +146,6 @@ final class WorkshopModel {
         running = true
         cancelRequested = false
         error = nil
-        warning = nil
-        resultURL = nil
         progress = 0.02
         status = "Preparing…"
         let selectedOperation = operation
@@ -184,7 +180,6 @@ final class WorkshopModel {
                 try Task.checkCancellation()
                 guard activeRunID == runID else { return }
                 acceptsProgress = false
-                warning = output.warning
                 progress = 1
                 let completion = BookCompletion(
                     startedAt: .now,
@@ -196,6 +191,7 @@ final class WorkshopModel {
                 try Task.checkCancellation()
                 guard activeRunID == runID else { return }
                 pendingOutput = output
+                warning = output.warning
                 savePreparedBook()
             } catch is CancellationError {
                 guard activeRunID == runID else { return }

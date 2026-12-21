@@ -2263,7 +2263,7 @@ func cancelledSaveCanRetryWithoutReplacingEitherEdition() async throws {
     }
     let initialData = try Data(contentsOf: source)
     var choices: [URL?] = [nil, source, destination]
-    let model = WorkshopModel { _ in choices.removeFirst() }
+    let model = WorkshopModel { _ in choices.isEmpty ? nil : choices.removeFirst() }
     model.accept(source, at: 0)
     model.accept(translation, at: 1)
     model.run()
@@ -2273,11 +2273,23 @@ func cancelledSaveCanRetryWithoutReplacingEitherEdition() async throws {
     #expect(model.error != nil)
     #expect(try Data(contentsOf: source) == initialData)
     #expect(model.canSave)
+    let originalOptions = model.options
+    defer { try? model.saveOptions(originalOptions) }
+    var updated = originalOptions
+    updated.fontSize = originalOptions.fontSize == .large ? .regular : .large
+    try model.saveOptions(updated)
+    #expect(model.canSave)
     model.savePreparedBook()
     #expect(model.error == nil)
     #expect(model.resultURL == destination)
     #expect(!model.canSave)
     try NativeEPUBValidator.validate(Data(contentsOf: destination))
+    model.run()
+    model.cancel()
+    while model.running { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(model.resultURL == destination)
+    try model.saveOptions(originalOptions)
+    #expect(model.resultURL == destination)
 }
 
 @Test func ordinalsNeedHeadingContext() {

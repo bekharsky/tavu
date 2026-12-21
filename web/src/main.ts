@@ -138,6 +138,7 @@ function handle(message: WorkerResponse) {
     error.hidden = false;
     stop();
   } else {
+    closeReader();
     output = new Blob([message.bytes], { type: "application/epub+zip" });
     outputName = `${message.title.replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "Book"} - Parallel.epub`;
     const warning = el("quality-warning");
@@ -152,7 +153,6 @@ function handle(message: WorkerResponse) {
 create.addEventListener("click", async () => {
   if (!files.source || !files.target || running) return;
   const currentRun = ++runId;
-  resetResult();
   running = true; error.hidden = true; status.hidden = false;
   progress.removeAttribute("value");
   el("stage").textContent = "Preparing…"; el("detail").textContent = "";
