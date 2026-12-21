@@ -30,6 +30,8 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: npm test
+      - run: npx playwright install --with-deps chrome
+      - run: node scripts/test-worker-recovery.mjs
       - run: npm run build
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
