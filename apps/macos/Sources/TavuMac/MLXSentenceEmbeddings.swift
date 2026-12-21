@@ -32,7 +32,7 @@ final class MLXSentenceEmbeddingProvider: SentenceEmbeddingProvider {
         let prepared = await container.perform { context in
             texts.enumerated().flatMap { item in
                 let tokens = context.tokenizer.encode(text: item.element, addSpecialTokens: true)
-                return tokenWindows(tokens.isEmpty ? [0, 2] : tokens).map {
+                return sentenceTokenWindows(tokens.isEmpty ? [0, 2] : tokens).map {
                     (index: item.offset, tokens: $0)
                 }
             }
@@ -93,7 +93,7 @@ final class MLXSentenceEmbeddingProvider: SentenceEmbeddingProvider {
 /// MiniLM accepts at most 128 tokens. Preserve both special tokens and use a
 /// small overlap so that meaning around a window boundary is represented in
 /// both pooled vectors instead of silently truncating the paragraph.
-private func tokenWindows(_ tokens: [Int], limit: Int = 128, overlap: Int = 16) -> [[Int]] {
+func sentenceTokenWindows(_ tokens: [Int], limit: Int = 128, overlap: Int = 16) -> [[Int]] {
     guard tokens.count > limit, tokens.count >= 2 else { return [tokens] }
     let first = tokens[0]
     let last = tokens[tokens.count - 1]

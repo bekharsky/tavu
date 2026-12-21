@@ -2394,3 +2394,13 @@ func cancelledSaveCanRetryWithoutReplacingEitherEdition() async throws {
     #expect(html.contains("href=\"#start\""))
     #expect(html.contains("Fourth quiet sentence."))
 }
+
+@Test func sentenceWindowsPreserveBoundariesAndOverlap() {
+    #expect(sentenceTokenWindows([0, 10, 11, 12, 13, 14, 15, 2], limit: 6, overlap: 2)
+        == [[0, 10, 11, 12, 13, 2], [0, 12, 13, 14, 15, 2]])
+    #expect(sentenceTokenWindows([0, 10, 2]) == [[0, 10, 2]])
+    let tokens = [0] + Array(10..<310) + [2]
+    let windows = sentenceTokenWindows(tokens)
+    #expect(windows.count == 3)
+    #expect(windows.allSatisfy { $0.count <= 128 && $0.first == 0 && $0.last == 2 })
+}
