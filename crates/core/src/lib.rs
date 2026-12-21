@@ -1,5 +1,6 @@
 mod alignment;
 mod features;
+mod headings;
 mod markup;
 mod package;
 mod quality;

@@ -624,27 +624,11 @@ struct NativeBilingualConverter {
 
     func headingOrdinal(_ text: String, explicitHeading: Bool = false) -> Int? {
         guard text.count <= 60 else { return nil }
-        let normalized = text.lowercased().folding(options: [.diacriticInsensitive], locale: nil)
-        let tokens = Set(normalized.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
-        guard normalized.count <= 60, tokens.count <= 5 else { return nil }
-        // Ordinary prose and verse also use words like "one" or "second".
-        let chapterTerms: Set<String> = [
-            "chapter", "part", "night", "luku", "osa", "yo", "chapitre", "kapitel",
-            "capitulo", "capitolo", "глава", "часть", "ночь"
-        ]
-        guard explicitHeading || tokens.count == 1 || !tokens.isDisjoint(with: chapterTerms) else { return nil }
-        let words: [[String]] = [
-            ["first", "one", "ensimainen", "ensimmainen", "premiere", "erste", "primera", "prima", "первая", "первый"],
-            ["second", "two", "toinen", "deuxieme", "zweite", "segunda", "seconda", "вторая", "второй"],
-            ["third", "three", "kolmas", "troisieme", "dritte", "tercera", "terza", "третья", "третий"],
-            ["fourth", "four", "neljas", "quatrieme", "vierte", "cuarta", "quarta", "четвертая", "четвертый"],
-            ["fifth", "five", "viides", "cinquieme", "funfte", "quinta", "пятая", "пятый"],
-        ]
-        for (index, variants) in words.enumerated() where variants.contains(where: tokens.contains) {
-            return index + 1
+        let bytes = Data(text.utf8)
+        let value = bytes.withUnsafeBytes {
+            tavuHeadingOrdinal($0.bindMemory(to: UInt8.self).baseAddress, $0.count, explicitHeading ? 1 : 0)
         }
-        if let digits = capture(normalized, #"(?:chapter|night|part|y[oö]|ночь|часть)\s*(\d{1,2})\b"#), let value = Int(digits) { return value }
-        return nil
+        return value > 0 ? Int(value) : nil
     }
 
     private func align(
@@ -661,7 +645,7 @@ struct NativeBilingualConverter {
         func metadata(_ segment: Segment) -> RustAlignmentSegment {
             let kind: UInt8
             switch segment.kind {
-            case .body: kind = 0
+            case .body: kind = segment.isHeading ? 1 : 0
             case .heading: kind = 1
             case .tableOfContentsEntry: kind = 2
             case .dedication: kind = 3
@@ -774,6 +758,8 @@ private func tavuCoreAlign(_ json: UnsafePointer<UInt8>?, _ jsonLength: Int,
                            _ target: UnsafePointer<Float>?, _ targetLength: Int, _ dimension: Int,
                            _ progress: @convention(c) (UnsafeMutableRawPointer?, Double) -> UInt8,
                            _ context: UnsafeMutableRawPointer?, _ outputLength: UnsafeMutablePointer<Int>) -> UnsafeMutablePointer<UInt8>?
+@_silgen_name("tavu_heading_ordinal")
+private func tavuHeadingOrdinal(_ text: UnsafePointer<UInt8>?, _ length: Int, _ explicit: UInt8) -> Int32
 @_silgen_name("tavu_quality_report")
 private func tavuQualityReport(_ json: UnsafePointer<UInt8>?, _ jsonLength: Int,
     _ source: UnsafePointer<Float>?, _ sourceLength: Int,
