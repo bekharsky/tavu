@@ -199,15 +199,20 @@ struct NativeBilingualConverter {
         let assetsByID = Dictionary(uniqueKeysWithValues: source.assets.map { ($0.id, $0) })
         var emittedAssets = Array(repeating: Set<String>(), count: chapters.count)
         var paragraphMarkupCache: (key: String, value: ReadingParagraphMarkup)?
-        func emitAssets(chapter: Int, through paragraph: Int) {
-            guard source.chapters.indices.contains(chapter) else { return }
+        func takeAssets(chapter: Int, through paragraph: Int) -> [String] {
+            guard source.chapters.indices.contains(chapter) else { return [] }
+            var figures: [String] = []
             for placement in source.chapters[chapter].inlineAssets where placement.beforeParagraph <= paragraph {
                 guard !emittedAssets[chapter].contains(placement.assetID), let asset = assetsByID[placement.assetID] else { continue }
-                chapters[chapter].paragraphs.append(
+                figures.append(
                     #"<figure><img src="../\#(escapeXML(asset.href))" alt="\#(escapeXML(placement.alt))"/></figure>"#
                 )
                 emittedAssets[chapter].insert(placement.assetID)
             }
+            return figures
+        }
+        func emitAssets(chapter: Int, through paragraph: Int) {
+            chapters[chapter].paragraphs.append(contentsOf: takeAssets(chapter: chapter, through: paragraph))
         }
         func book(_ chapters: [NativeBook.Chapter]) -> NativeBook {
             NativeBook(title: source.title, author: source.author, language: source.language,
@@ -252,10 +257,26 @@ struct NativeBilingualConverter {
             let pairID = "tavu-pair-\(chapter + 1)-\(bead.source.first.map { String($0) } ?? "gap-\(beadIndex)")"
             var originalHTML = ""
             if !original.isEmpty {
-                let sourceMarkup = originalMarkup(
-                    for: sourceItems, in: source,
-                    cache: &paragraphMarkupCache
-                )
+                var groups: [[Segment]] = []
+                for item in sourceItems {
+                    if let last = groups.last?.last, last.chapter == item.chapter, last.paragraph == item.paragraph {
+                        groups[groups.count - 1].append(item)
+                    } else {
+                        groups.append([item])
+                    }
+                }
+                var blocks: [String] = []
+                for (index, group) in groups.enumerated() {
+                    if index > 0, let first = group.first {
+                        blocks += takeAssets(chapter: first.chapter, through: first.paragraph)
+                    }
+                    let text = group.map(\.text).joined(separator: " ")
+                    blocks.append(originalMarkup(for: group, in: source, cache: &paragraphMarkupCache)
+                        ?? "<p>\(escapeXML(text))</p>")
+                }
+                let sourceMarkup: String? = groups.count > 1
+                    ? blocks.joined()
+                    : originalMarkup(for: sourceItems, in: source, cache: &paragraphMarkupCache)
                 if let sourceMarkup {
                     originalHTML = sourceMarkup
                 } else {
@@ -489,8 +510,24 @@ struct NativeBilingualConverter {
         for items: [Segment], in book: NativeBook,
         cache: inout (key: String, value: ReadingParagraphMarkup)?
     ) -> String? {
-        guard let first = items.first,
-              items.allSatisfy({ $0.chapter == first.chapter && $0.paragraph == first.paragraph }),
+        guard let first = items.first else { return nil }
+        if items.contains(where: { $0.chapter != first.chapter || $0.paragraph != first.paragraph }) {
+            var groups: [[Segment]] = []
+            for item in items {
+                if let last = groups.last?.last, last.chapter == item.chapter, last.paragraph == item.paragraph {
+                    groups[groups.count - 1].append(item)
+                } else {
+                    groups.append([item])
+                }
+            }
+            var blocks: [String] = []
+            for group in groups {
+                guard let block = originalMarkup(for: group, in: book, cache: &cache) else { return nil }
+                blocks.append(block)
+            }
+            return blocks.joined()
+        }
+        guard
               book.chapters.indices.contains(first.chapter) else { return nil }
         let chapter = book.chapters[first.chapter]
         guard chapter.paragraphMarkup.indices.contains(first.paragraph),
