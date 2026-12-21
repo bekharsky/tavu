@@ -1,4 +1,5 @@
 import init, { parse_epub, align, quality_report, render_with_options } from "../pkg/tavu_core.js";
+import { windowEmbeddings, type WindowPipeline } from "./window-embeddings";
 import type { Book, Pair, QualityReport, WorkerRequest, WorkerResponse } from "./types";
 
 const MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
@@ -11,7 +12,7 @@ const send = (message: ResponseBody, transfer: Transferable[] = []) => {
 const progress = (stage: string, detail: string, value?: number) =>
   send({ type: "progress", stage, detail, ...(value === undefined ? {} : { value }) });
 
-type Extractor = (texts: string[], options: { pooling: "mean"; normalize: boolean; truncation: boolean; max_length: number }) => Promise<{ data: ArrayLike<number>; dims: number[] }>;
+type Extractor = WindowPipeline;
 let extractor: Extractor | undefined;
 let backend = "wasm";
 let initialized: Promise<unknown> | undefined;
@@ -48,18 +49,11 @@ async function loadModel(forceCPU = false): Promise<Extractor> {
 }
 
 async function embed(book: Book, label: string, start: number, span: number): Promise<Float32Array> {
-  const output = new Float32Array(book.segments.length * 384);
-  const batchSize = 32;
   const pipe = extractor ?? await loadModel();
-  for (let i = 0; i < book.segments.length; i += batchSize) {
-    const texts = book.segments.slice(i, i + batchSize).map(s => s.text);
-    const result = await pipe(texts, { pooling: "mean", normalize: true, truncation: true, max_length: 128 });
-    if (result.data.length !== texts.length * 384) throw new Error("Unexpected model output dimensions.");
-    output.set(result.data, i * 384);
-    const fraction = Math.min(1, (i + texts.length) / book.segments.length);
-    progress(`Reading ${label}`, `${Math.min(i + texts.length, book.segments.length)} / ${book.segments.length} passages, ${backend === "webgpu" ? "GPU" : "CPU"}`, start + fraction * span);
-  }
-  return output;
+  return windowEmbeddings(pipe, book.segments.map(s => s.text), completed => {
+    const fraction = completed / Math.max(1, book.segments.length);
+    progress(`Reading ${label}`, `${completed} / ${book.segments.length} passages, ${backend === "webgpu" ? "GPU" : "CPU"}`, start + fraction * span);
+  });
 }
 
 async function run(request: WorkerRequest) {
