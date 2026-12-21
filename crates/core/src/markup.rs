@@ -23,6 +23,37 @@ pub(crate) struct Markup {
     ids: HashSet<String>,
 }
 
+/// Apply sanitized original typography to text from the translated edition.
+/// The returned buffer is released with tavu_core_free.
+/// # Safety
+/// Both inputs must be readable for their lengths and out_len must be writable.
+#[no_mangle]
+pub unsafe extern "C" fn tavu_markup_with_text(
+    html: *const u8,
+    html_len: usize,
+    text: *const u8,
+    text_len: usize,
+    out_len: *mut usize,
+) -> *mut u8 {
+    if html.is_null() || text.is_null() || out_len.is_null() {
+        return std::ptr::null_mut();
+    }
+    *out_len = 0;
+    let result = std::panic::catch_unwind(|| {
+        let html = std::str::from_utf8(std::slice::from_raw_parts(html, html_len)).ok()?;
+        let text = std::str::from_utf8(std::slice::from_raw_parts(text, text_len)).ok()?;
+        Markup::project_typography(html, text)
+    })
+    .ok()
+    .flatten();
+    let Some(result) = result else {
+        return std::ptr::null_mut();
+    };
+    let bytes = result.into_bytes().into_boxed_slice();
+    *out_len = bytes.len();
+    Box::into_raw(bytes) as *mut u8
+}
+
 fn normalized_text(text: &str, output: &mut String, pending: &mut bool) -> (String, usize) {
     let start = output.len();
     let mut part = String::new();

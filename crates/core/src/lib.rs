@@ -1,5 +1,6 @@
+mod alignment;
+mod features;
 mod markup;
-mod native_alignment;
 mod package;
 mod rendition;
 pub use package::{pack_epub, Package, PackageAsset, PackageChapter};
@@ -233,44 +234,6 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
     })
 }
 
-fn dot_span(v: &[f32], a: usize, ac: usize, w: &[f32], b: usize, bc: usize, dim: usize) -> f32 {
-    let mut sum = 0.0;
-    for i in a..a + ac {
-        for j in b..b + bc {
-            for k in 0..dim {
-                sum += v[i * dim + k] * w[j * dim + k];
-            }
-        }
-    }
-    sum
-}
-
-fn span_norms(v: &[f32], count: usize, dim: usize) -> Vec<[f32; 4]> {
-    (0..count)
-        .map(|i| {
-            let mut norms = [0.0; 4];
-            for (len, norm) in norms
-                .iter_mut()
-                .enumerate()
-                .take(3.min(count - i) + 1)
-                .skip(1)
-            {
-                *norm = dot_span(v, i, len, v, i, len, dim).max(0.0).sqrt();
-            }
-            norms
-        })
-        .collect()
-}
-
-fn same_paragraph(book: &Book, start: usize, len: usize) -> bool {
-    len <= 1
-        || (start + len <= book.segments.len()
-            && book.segments[start..start + len].iter().all(|s| {
-                s.chapter == book.segments[start].chapter
-                    && s.paragraph == book.segments[start].paragraph
-            }))
-}
-
 // Four score rows suffice for steps of at most three source segments.
 #[allow(clippy::too_many_arguments)]
 fn align_grid(
@@ -361,33 +324,7 @@ pub fn align_books(
     if n > m.saturating_mul(5) || m > n.saturating_mul(5) {
         return Err("The editions have very different lengths".into());
     }
-    let sn = span_norms(sv, n, dim);
-    let tn = span_norms(tv, m, dim);
-    align_grid(
-        n,
-        m,
-        48,
-        |i, a| same_paragraph(source, i, a),
-        |j, b| same_paragraph(target, j, b),
-        |i, j, a, b| {
-            if a == 0 || b == 0 {
-                return -0.20;
-            }
-            let denominator = sn[i][a] * tn[j][b];
-            let similarity = if denominator > 0.0 {
-                dot_span(sv, i, a, tv, j, b, dim) / denominator
-            } else {
-                0.0
-            };
-            let penalty = if source.segments[i].kind != target.segments[j].kind {
-                0.12
-            } else {
-                0.0
-            };
-            similarity - 0.35 - (a + b - 2) as f32 * 0.045 - penalty
-        },
-        |_| true,
-    )
+    alignment::align_editions(source, target, sv, tv, dim)
 }
 
 fn escape_xml(s: &str) -> String {

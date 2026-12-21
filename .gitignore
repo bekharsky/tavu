@@ -5,3 +5,7 @@ web/pkg/
 .tools/
 .DS_Store
 *.log
+
+apps/macos/.build/
+data/macos/
+.venv-model/

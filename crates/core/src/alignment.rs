@@ -15,8 +15,87 @@ struct Segment {
 struct Request {
     source: Vec<Segment>,
     target: Vec<Segment>,
-    match_bias: f32,
-    gap_penalty: f32,
+    structural: bool,
+}
+
+fn metadata(book: &crate::Book) -> Vec<Segment> {
+    book.segments
+        .iter()
+        .map(|s| {
+            let kind = match s.kind.as_str() {
+                "heading" => 1,
+                "toc-entry" => 2,
+                "dedication" => 3,
+                "centered" => 4,
+                _ => 0,
+            };
+            let ordinal = if kind == 1 && s.text.chars().count() <= 60 {
+                s.text
+                    .split(|c: char| !c.is_alphanumeric())
+                    .find_map(|word| match word.to_lowercase().as_str() {
+                        "one" | "first" | "первый" | "первая" | "ensimmäinen" | "première"
+                        | "erste" | "primera" => Some(1),
+                        "two" | "second" | "второй" | "вторая" | "toinen" | "deuxième"
+                        | "zweite" | "segunda" => Some(2),
+                        "three" | "third" | "третий" | "третья" | "kolmas" | "troisième"
+                        | "dritte" | "tercera" => Some(3),
+                        "four" | "fourth" | "четвертая" | "четвёртая" | "neljäs" | "quatrième"
+                        | "vierte" | "cuarta" => Some(4),
+                        "five" | "fifth" | "пятая" | "viides" | "cinquième" | "fünfte"
+                        | "quinta" => Some(5),
+                        digits if digits.len() <= 2 => digits.parse().ok(),
+                        _ => None,
+                    })
+            } else {
+                None
+            };
+            Segment {
+                chapter: s.chapter,
+                paragraph: s.paragraph,
+                kind,
+                ordinal,
+            }
+        })
+        .collect()
+}
+
+pub(super) fn align_editions(
+    source: &crate::Book,
+    target: &crate::Book,
+    sv: &[f32],
+    tv: &[f32],
+    dim: usize,
+) -> Result<Vec<Pair>, String> {
+    use crate::features::{vectors, Passage, WIDTH};
+    let prepare = |book: &crate::Book, semantic: &[f32]| {
+        let segments = metadata(book);
+        let passages: Vec<_> = segments
+            .iter()
+            .zip(&book.segments)
+            .map(|(seg, raw)| Passage {
+                text: raw.text.as_str().into(),
+                chapter: seg.chapter,
+                heading: seg.kind == 1,
+                ordinal: seg.ordinal,
+            })
+            .collect();
+        let mut output = vec![0.; passages.len() * (dim + WIDTH)];
+        vectors(&passages, semantic, dim, &mut output);
+        (segments, output)
+    };
+    let (source, left) = prepare(source, sv);
+    let (target, right) = prepare(target, tv);
+    align(
+        Request {
+            source,
+            target,
+            structural: false,
+        },
+        &left,
+        &right,
+        dim + WIDTH,
+        |_| true,
+    )
 }
 
 fn same_paragraph(segments: &[Segment], start: usize, length: usize) -> bool {
@@ -138,15 +217,18 @@ fn align(
     if n == 0
         || m == 0
         || dim == 0
-        || dim > 2048
+        || dim > 2048 + crate::features::WIDTH
         || n.checked_mul(dim) != Some(sv.len())
         || m.checked_mul(dim) != Some(tv.len())
         || sv.iter().chain(tv).any(|x| !x.is_finite())
-        || !request.match_bias.is_finite()
-        || !request.gap_penalty.is_finite()
     {
         return Err("Invalid alignment input".into());
     }
+    let (bias, gap) = if request.structural {
+        (0.72, -0.2)
+    } else {
+        (0.0, -0.34)
+    };
     let sr = Ranges::new(sv, n, dim);
     let tr = Ranges::new(tv, m, dim);
     let radius = 360.min(60.max((n.max(m) as f64 * 0.04) as usize));
@@ -158,9 +240,9 @@ fn align(
         |j, b| same_paragraph(&request.target, j, b),
         |i, j, a, b| {
             if a == 0 || b == 0 {
-                return request.gap_penalty;
+                return gap;
             }
-            dot(sr.get(i, a), tr.get(j, b)) - request.match_bias - a.abs_diff(b) as f32 * 0.035
+            dot(sr.get(i, a), tr.get(j, b)) - bias - a.abs_diff(b) as f32 * 0.035
                 + adjustment(&request.source[i..i + a], &request.target[j..j + b])
         },
         |i| tick(i as f64 / n as f64),
@@ -230,8 +312,7 @@ mod tests {
         Request {
             source: vec![segment(), segment()],
             target: vec![segment(), segment()],
-            match_bias: 0.0,
-            gap_penalty: -0.34,
+            structural: false,
         }
     }
 

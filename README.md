@@ -1,4 +1,4 @@
-# Tavu Web
+# Tavu
 
 A local-first parallel EPUB creator. Choose an original and its translation, match passages in the browser, read the result with linked sentence highlighting, and download an EPUB. The books are never uploaded.
 
@@ -16,7 +16,7 @@ npm run dev
 Open the address printed by Vite. Try the included English–Finnish sample books first. The model downloads on first use and is cached by the browser where storage is available.
 
 ```sh
-npm run build       # Rust WASM and static site in dist/
+npm run build       # Rust WASM and static site in dist/web/
 npm test            # Rust unit tests
 npm run typecheck   # TypeScript checks, after building WASM
 npm exec vite -- preview
@@ -46,9 +46,37 @@ Tavu accepts DRM-free EPUB files up to 128 MB each and 30,000 segments per editi
 
 Run the production preview on port 4173, then run `node scripts/smoke.mjs`. The test uses an installed Google Chrome and downloads the real model on first run. Set `TAVU_URL` to test another server.
 
-## macOS integration
+## macOS
 
-The macOS repository vendors a snapshot of `crates/core` and its lockfile so it can build independently. After changing the core, run `scripts/sync-tavu-core.sh /path/to/tavu-web` from the macOS repository, then run its tests. The snapshot includes the Rust test fixtures.
+Both apps use the same Rust crate, lockfile and example catalog. The browser builds
+WebAssembly and macOS links a static library. The shared matcher combines model
+embeddings with 96 structural features, then scores spans with the same chapter
+anchors, penalties and adaptive search radius. Swift retains its EPUB importer,
+segmentation, structural fallback, quality checks and native layout logic. Different
+input segmentation and model backends can produce different matches.
+
+Build on Apple silicon with Xcode 26 or newer, Metal tools, Rust via rustup and
+Python 3. The first build fetches the pinned MiniLM model and Swift packages.
+
+```sh
+python3 -m venv .venv-model
+.venv-model/bin/python -m pip install numpy safetensors
+scripts/build-macos-app.sh
+TAVU_EDITION=store scripts/build-macos-app.sh
+swift test -c release --package-path apps/macos
+```
+
+- `dist/macos/community/Tavu.app` supports full books without StoreKit or purchase prompts.
+- `dist/macos/store/Tavu.app` includes the 3,000-word preview and StoreKit purchase and restore flows. The command above creates a local test build.
+- For signed distribution use `scripts/release-macos-app-store.sh` with `TAVU_PROVISIONING_PROFILE`, `TAVU_APPLE_DISTRIBUTION_IDENTITY` and `TAVU_INSTALLER_DISTRIBUTION_IDENTITY`. Upload is opt-in. Keep signing materials outside the repository.
+
+Only `dist/web` goes to [GitHub Pages](https://bekharsky.github.io/tavu/).
+
+## License
+
+Tavu source code is [MIT licensed](LICENSE). Books, models, icons and third-party
+dependencies retain their respective terms. See the example catalog, model card
+and bundled third-party notices.
 
 ## Examples
 

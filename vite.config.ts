@@ -5,7 +5,7 @@ export default defineConfig({
   root: "web",
   base: "./",
   build: {
-    outDir: "../dist",
+    outDir: "../dist/web",
     emptyOutDir: true,
     rollupOptions: {
       input: {
