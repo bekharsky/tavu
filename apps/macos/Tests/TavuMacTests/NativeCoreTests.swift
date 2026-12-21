@@ -2445,3 +2445,10 @@ func cancelledSaveCanRetryWithoutReplacingEitherEdition() async throws {
     #expect(windows.count == 3)
     #expect(windows.allSatisfy { $0.count <= 128 && $0.first == 0 && $0.last == 2 })
 }
+
+@Test func quotedRussianDialogueKeepsSpeechTags() {
+    let text = "«Что это? — сказала жена. — Иди сюда». — «Я занят, — ответил он». — «Хорошо!»"
+    let parts = quotedDialogueRanges(in: text, within: text.startIndex..<text.endIndex)
+        .map { String(text[$0]).trimmingCharacters(in: .whitespacesAndNewlines) }
+    #expect(parts == ["«Что это? — сказала жена. — Иди сюда».", "— «Я занят, — ответил он».", "— «Хорошо!»"])
+}

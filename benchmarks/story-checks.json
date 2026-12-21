@@ -63,6 +63,34 @@
   "captains-daughter-ru-fi": [
     {
       "set": "development",
+      "source": "Капитан вскоре явился",
+      "target": "Pian tuli kapteeni, kierosilmäisen ukon kanssa.",
+      "targetEnd": "Pian tuli kapteeni, kierosilmäisen ukon kanssa.",
+      "targetCount": 1
+    },
+    {
+      "set": "development",
+      "source": "Что это, мой батюшка?",
+      "target": "— \"No mutta mitäs tämä on, ukko kultaseni?\"",
+      "targetEnd": "sanoi hänelle rouva; \"ruoka on jo aikaa sitten pöydällä, mutta sinua saa kutsua ja kutsua etkä sittenkään tule\".",
+      "targetCount": 2
+    },
+    {
+      "set": "development",
+      "source": "А слышь ты, Василиса Егоровна, — отвечал Иван Кузмич",
+      "target": "— \"Niin, näetkös, Vasilisa Jegorovna\", vastasi Ivan Kusmitsh; \"virassanihan olin: sotamiehiäni opetin\".",
+      "targetEnd": "— \"Niin, näetkös, Vasilisa Jegorovna\", vastasi Ivan Kusmitsh; \"virassanihan olin: sotamiehiäni opetin\".",
+      "targetCount": 1
+    },
+    {
+      "set": "development",
+      "source": "И, полно! — возразила капитанша.",
+      "target": "\"Ole nyt!\"",
+      "targetEnd": "\"Kunhan opetat vaan sotamiehiäsi, siinä kaikki: ei heidän palveluksestaan kumminkaan tolkkua lähde; vähät sinäkin siitä hyödyt.",
+      "targetCount": 3
+    },
+    {
+      "set": "development",
       "source": "Отец мой Андрей Петрович Гринев",
       "target": "Isäni, Andrei Petrovitsh Grinev"
     },

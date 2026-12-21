@@ -590,7 +590,7 @@ struct NativeBilingualConverter {
                 let dialogue = allowsShortBlocks && cleaned.contains(": ")
                     ? cleaned.range(of: #": (?=[‘“”«"—–])"#, options: .regularExpression)
                     : nil
-                if dialogue == nil, cleaned.count < 120,
+                if dialogue == nil, !cleaned.contains("»"), cleaned.count < 120,
                    cleaned.filter({ ".!?…".contains($0) }).count <= 1 {
                     return [segment(cleaned, range: cleaned.startIndex..<cleaned.endIndex, heading: heading, ordinal: ordinal)]
                 }
@@ -598,9 +598,13 @@ struct NativeBilingualConverter {
                 var parts: [Segment] = []
                 tokenizer.enumerateTokens(in: cleaned.startIndex..<cleaned.endIndex) { token, _ in
                     func append(_ slice: Range<String.Index>) {
-                        let text = String(cleaned[slice]).trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !text.isEmpty, let range = cleaned.range(of: text, range: slice) {
-                            parts.append(segment(text, range: range))
+                        let ranges = book.language.lowercased().hasPrefix("ru")
+                            ? quotedDialogueRanges(in: cleaned, within: slice) : [slice]
+                        for range in ranges {
+                            let text = String(cleaned[range]).trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !text.isEmpty, let trimmed = cleaned.range(of: text, range: range) {
+                                parts.append(segment(text, range: trimmed))
+                            }
                         }
                     }
                     if let split = dialogue?.upperBound, token.contains(split), split > token.lowerBound {
@@ -786,3 +790,25 @@ private func tavuMarkupRender(_ handle: UnsafeMutableRawPointer, _ start: Int, _
                               _ length: UnsafeMutablePointer<Int>) -> UnsafeMutablePointer<UInt8>?
 @_silgen_name("tavu_markup_free")
 private func tavuMarkupFree(_ handle: UnsafeMutableRawPointer)
+
+// Keep speech tags with their dialogue and split only at a completed quotation.
+func quotedDialogueRanges(in text: String, within range: Range<String.Index>) -> [Range<String.Index>] {
+    var start = range.lowerBound
+    var result: [Range<String.Index>] = []
+    let terminal: Set<Character> = [".", "!", "?", "…"]
+    for index in text[range].indices where text[index] == "—" || text[index] == "–" {
+        let after = text[text.index(after: index)..<range.upperBound].drop(while: { $0.isWhitespace })
+        guard after.first == "«" else { continue }
+        let before = text[start..<index].reversed().drop(while: { $0.isWhitespace })
+        var ending = before.makeIterator()
+        guard let last = ending.next() else { continue }
+        let finished = (last == "»" && ending.next().map { terminal.contains($0) } == true)
+            || (terminal.contains(last) && ending.next() == "»")
+        if finished {
+            result.append(start..<index)
+            start = index
+        }
+    }
+    result.append(start..<range.upperBound)
+    return result
+}

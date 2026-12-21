@@ -75,6 +75,30 @@ fn continues(text: &str, next: &str, lang: &str) -> bool {
             && first.is_lowercase())
 }
 
+// Unicode can keep several Russian dialogue turns in one sentence.
+// Require both a finished quotation and a new one. A dash alone often
+// introduces the narrator or resumes the same speaker's sentence.
+fn quoted_turns<'a>(sentence: &'a str, result: &mut Vec<&'a str>) {
+    let mut start = 0;
+    for (offset, dash) in sentence.match_indices(['—', '–']) {
+        let before = sentence[start..offset].trim_end();
+        let after = sentence[offset + dash.len()..].trim_start();
+        if !after.starts_with('«') {
+            continue;
+        }
+        let terminal = ['.', '!', '?', '…'];
+        if before
+            .strip_suffix('»')
+            .is_some_and(|s| s.ends_with(terminal))
+            || (before.ends_with(terminal) && before.trim_end_matches(terminal).ends_with('»'))
+        {
+            result.push(before);
+            start = offset;
+        }
+    }
+    result.push(&sentence[start..]);
+}
+
 pub(super) fn split<'a>(text: &'a str, language: &str) -> Vec<&'a str> {
     let lang = language.split(['-', '_']).next().unwrap_or_default();
     let mut result = Vec::new();
@@ -85,7 +109,9 @@ pub(super) fn split<'a>(text: &'a str, language: &str) -> Vec<&'a str> {
             continue;
         }
         let sentence = text[start..end].trim();
-        if !sentence.is_empty() {
+        if lang.eq_ignore_ascii_case("ru") && sentence.contains('»') {
+            quoted_turns(sentence, &mut result);
+        } else if !sentence.is_empty() {
             result.push(sentence);
         }
         start = end;
@@ -96,6 +122,31 @@ pub(super) fn split<'a>(text: &'a str, language: &str) -> Vec<&'a str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn splits_quoted_turns_without_detaching_attribution() {
+        let turns = [
+            "«Что это, мой батюшка? — сказала ему жена. — Кушанье подано».",
+            "— «Я был занят, — отвечал он, — солдат учил!»",
+            "— «И, полно! — возразила она. — Садись за стол».",
+        ];
+        let text = turns.join(" ");
+        assert_eq!(split(&text, "ru-RU"), turns);
+        assert_eq!(split("«Куда?» – «Домой».", "ru"), ["«Куда?»", "– «Домой»."]);
+        assert_eq!(split("«Ну…» — «Да?»", "ru"), ["«Ну…»", "— «Да?»"]);
+    }
+
+    #[test]
+    fn leaves_quoted_comparisons_and_speech_tags_intact() {
+        for text in [
+            "«Война» — «мир»",
+            "«Куда?» — спросил он.",
+            "«Нет, — ответил он, — я останусь».",
+        ] {
+            assert_eq!(split(text, "ru"), [text]);
+        }
+        assert_eq!(split("«Oui!» — «Non!»", "fr"), ["«Oui!» — «Non!»"]);
+    }
+
     #[test]
     fn joins_titles_and_initials() {
         for text in [
