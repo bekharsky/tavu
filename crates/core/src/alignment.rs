@@ -27,6 +27,7 @@ fn metadata(book: &crate::Book) -> Vec<Segment> {
                 "toc-entry" => 2,
                 "dedication" => 3,
                 "centered" => 4,
+                "front-matter" => 5,
                 _ => 0,
             };
             let ordinal = if kind == 0 || kind == 1 {
@@ -129,7 +130,7 @@ fn adjustment(source: &[Segment], target: &[Segment]) -> f32 {
     }
     let mask = |s: &[Segment]| {
         s.iter()
-            .filter(|x| (1..=3).contains(&x.kind))
+            .filter(|x| matches!(x.kind, 1..=3 | 5))
             .fold(0u8, |mask, x| mask | (1 << x.kind))
     };
     let (sm, tm) = (mask(source), mask(target));

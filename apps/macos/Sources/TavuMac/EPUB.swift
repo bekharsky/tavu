@@ -8,6 +8,7 @@ struct NativeBook {
             case tableOfContentsEntry
             case dedication
             case centered
+            case frontMatter
         }
 
         struct InlineAsset {
@@ -156,6 +157,7 @@ struct NativeEPUBParser {
             if let chapter = parseChapter(
                 xhtml,
                 path: item.path,
+                bookTitle: title,
                 navigationTitle: navigationTitles[item.path],
                 assetBySourcePath: assetBySourcePath,
                 typographyRules: typographyRules
@@ -182,6 +184,7 @@ struct NativeEPUBParser {
     private func parseChapter(
         _ html: String,
         path: String,
+        bookTitle: String,
         navigationTitle: String?,
         assetBySourcePath: [String: NativeBook.Asset],
         typographyRules: [String: [String]]
@@ -190,7 +193,7 @@ struct NativeEPUBParser {
             .replacingOccurrences(of: #"<script\b[\s\S]*?</script>"#, with: "", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: #"<style\b[\s\S]*?</style>"#, with: "", options: [.regularExpression, .caseInsensitive])
         let tree = try? XMLTreeDocument.parseXHTML(withoutNoise, label: path)
-        let structured = tree.flatMap { parseStructuredChapter($0, path: path, assetBySourcePath: assetBySourcePath, typographyRules: typographyRules) }
+        let structured = tree.flatMap { parseStructuredChapter($0, path: path, bookTitle: bookTitle, assetBySourcePath: assetBySourcePath, typographyRules: typographyRules) }
         let heading = structured?.heading
             ?? captures(withoutNoise, #"<h[1-3]\b[^>]*>([\s\S]*?)</h[1-3]>"#).map(cleanHTML).first { !$0.isEmpty }
         let flowBlocks = structured == nil ? htmlFlowBlocks(withoutNoise) : []
@@ -278,6 +281,7 @@ struct NativeEPUBParser {
     private func parseStructuredChapter(
         _ document: XMLTreeNode,
         path: String,
+        bookTitle: String,
         assetBySourcePath: [String: NativeBook.Asset],
         typographyRules: [String: [String]]
     ) -> StructuredChapter? {
@@ -290,12 +294,23 @@ struct NativeEPUBParser {
         var kinds: [NativeBook.Chapter.ParagraphKind] = []
         var markup: [String] = []
         var blockIndexMap: [Int: Int] = [:]
+        var inContents = false
+        var titleArea = false
+        let gutenberg = body.firstDescendant(named: "header")?.attribute("id") == "pg-header"
         for (index, block) in blocks.enumerated() {
             let text = ([block.prefix, block.node.normalizedText].filter { !$0.isEmpty }).joined(separator: " ")
-            guard !text.isEmpty else { continue }
+            guard !text.isEmpty, !(gutenberg && text.hasPrefix("Produced by ")) else { continue }
+            let kind = paragraphKind(tag: block.replacementTag ?? block.node.name, attributes: serializedClassAttributes(block.node))
+            if isContentsHeading(text) {
+                inContents = true
+                titleArea = false
+            } else if kind == .heading {
+                inContents = false
+                titleArea = text.caseInsensitiveCompare(bookTitle) == .orderedSame
+            }
             blockIndexMap[index] = paragraphs.count
             paragraphs.append(text)
-            kinds.append(paragraphKind(tag: block.replacementTag ?? block.node.name, attributes: serializedClassAttributes(block.node)))
+            kinds.append(inContents ? .tableOfContentsEntry : titleArea && kind != .heading ? .frontMatter : kind)
             markup.append(sanitizedMarkup(block.node, replacementTag: block.replacementTag, prefix: block.prefix, typographyRules: typographyRules))
         }
         guard !paragraphs.isEmpty || !imageNodes.isEmpty else { return nil }
@@ -333,6 +348,7 @@ struct NativeEPUBParser {
         blocks: inout [StructuredBlock],
         images: inout [(before: Int, node: XMLTreeNode)]
     ) {
+        if ["pg-header", "pg-footer"].contains(node.attribute("id") ?? "") { return }
         if node.name == "img" || node.name == "image" {
             images.append((blocks.count, node))
             return
@@ -499,6 +515,13 @@ private func htmlFlowBlocks(_ html: String) -> [(tag: String, attributes: String
             match.range
         )
     }
+}
+
+private func isContentsHeading(_ text: String) -> Bool {
+    let normalized = text.trimmingCharacters(in: CharacterSet.alphanumerics.inverted).lowercased()
+    return ["contents", "table of contents", "sommaire", "table des matières",
+            "índice", "indice", "inhalt", "inhaltsverzeichnis", "оглавление",
+            "содержание", "sisällys", "sisällysluettelo", "目次"].contains(normalized)
 }
 
 private func paragraphKind(tag: String, attributes: String) -> NativeBook.Chapter.ParagraphKind {

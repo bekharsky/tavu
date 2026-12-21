@@ -115,6 +115,31 @@ import Testing
     #expect(WorkshopLayout.actionWidth >= 176)
 }
 
+@Test func captainsDaughterKeepsContentsSeparateFromOpening() throws {
+    var root = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { root.deleteLastPathComponent() }
+    let directory = root.appendingPathComponent("web/public/library/books/captains-daughter")
+    let source = directory.appendingPathComponent("ru.epub")
+    let translation = directory.appendingPathComponent("fi.epub")
+    let parsed = try NativeEPUBParser().parse(url: translation)
+    let paragraphs = parsed.chapters.flatMap(\.paragraphs)
+    let kinds = parsed.chapters.flatMap(\.paragraphKinds)
+    #expect(!paragraphs.contains { $0.contains("Produced by Tapio") || $0.contains("The Project Gutenberg eBook") })
+    let contents = try #require(paragraphs.firstIndex { $0.contains("SISÄLLYS") })
+    #expect(kinds[contents] == .tableOfContentsEntry)
+    let imprint = try #require(paragraphs.firstIndex { $0.contains("Helsinki, 1876") })
+    #expect(kinds[imprint] == .frontMatter)
+
+    let data = try NativeBilingualConverter().convertStructurally(sourceURL: source, translationURL: translation)
+    let archive = try ZipArchiveReader(data: data)
+    let chapters = try archive.entries.keys.filter { $0.hasPrefix("OEBPS/text/chapter-") }
+        .map { String(decoding: try archive.read($0), as: UTF8.self) }
+    let pairs = chapters.flatMap { $0.components(separatedBy: "<div class=\"pair\"") }
+    #expect(pairs.contains { $0.contains("Отец мой Андрей Петрович") && $0.contains("Isäni, Andrei Petrovitsh Grinev") })
+    #expect(pairs.contains { $0.contains("Глава I") && $0.contains("ENSIMMÄINEN LUKU") })
+    #expect(!pairs.contains { $0.contains("SISÄLLYS") && $0.contains("Глава I") })
+}
+
 @Test func bilingualConversionPreservesBookStructureAndSemantics() throws {
     let sourceURL = try writeTemporaryEPUB(syntheticBilingualSource())
     let translationURL = try writeTemporaryEPUB(syntheticBilingualTranslation())

@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 package_dir="$repo_root/apps/macos"
+read -r default_version < "$repo_root/VERSION"
 "$repo_root/scripts/build-tavu-core.sh"
 edition="${TAVU_EDITION:-community}"
 if [[ "${TAVU_DISTRIBUTION:-local}" == app-store ]]; then edition=store; fi
@@ -75,8 +76,8 @@ cp "$package_dir/Resources/Info.plist" "$contents_dir/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable Tavu" "$contents_dir/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ${TAVU_BUNDLE_ID:-$bundle_id}" "$contents_dir/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleName Tavu" "$contents_dir/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${TAVU_MARKETING_VERSION:-1.0}" "$contents_dir/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${TAVU_BUILD_NUMBER:-10}" "$contents_dir/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${TAVU_MARKETING_VERSION:-$default_version}" "$contents_dir/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${TAVU_BUILD_NUMBER:-12}" "$contents_dir/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion ${TAVU_DEPLOYMENT_TARGET:-15.0}" "$contents_dir/Info.plist"
 "$repo_root/scripts/install-macos-app-resources.sh" "$contents_dir/Resources"
 

@@ -256,6 +256,20 @@ pub(crate) fn navigation_titles(
 }
 
 pub(crate) fn reading_blocks(parsed: &Html) -> Vec<ElementRef<'_>> {
+    let gutenberg = parsed
+        .select(&Selector::parse("#pg-header").unwrap())
+        .next()
+        .is_some();
+    let is_boilerplate = |block: ElementRef<'_>| {
+        std::iter::once(*block)
+            .chain(block.ancestors())
+            .any(|node| {
+                node.value().as_element().is_some_and(|e| {
+                    matches!(attr(e, "id").as_deref(), Some("pg-header" | "pg-footer"))
+                })
+            })
+            || (gutenberg && plain_text(block).starts_with("Produced by "))
+    };
     let selector = Selector::parse("body h1, body h2, body h3, body h4, body h5, body h6, body p, body li, body blockquote, body pre, body table, body figcaption, body dt, body dd, body .stanza").unwrap();
     let mut blocks: Vec<_> = parsed
         .select(&selector)
@@ -274,7 +288,7 @@ pub(crate) fn reading_blocks(parsed: &Html) -> Vec<ElementRef<'_>> {
                 || stanza(block.value())
                 || block.select(&selector).next().is_none()
         })
-        .filter(|block| !plain_text(*block).trim().is_empty())
+        .filter(|block| !is_boilerplate(*block) && !plain_text(*block).trim().is_empty())
         .collect();
     // Some EPUBs contain only divs or bare body text.
     if blocks.is_empty() {
@@ -283,13 +297,13 @@ pub(crate) fn reading_blocks(parsed: &Html) -> Vec<ElementRef<'_>> {
         blocks = parsed
             .select(&divs)
             .filter(|block| block.select(&div).next().is_none())
-            .filter(|block| !plain_text(*block).is_empty())
+            .filter(|block| !is_boilerplate(*block) && !plain_text(*block).is_empty())
             .collect();
         if blocks.is_empty() {
             let body = Selector::parse("body").unwrap();
             blocks = parsed
                 .select(&body)
-                .filter(|block| !plain_text(*block).is_empty())
+                .filter(|block| !gutenberg && !plain_text(*block).is_empty())
                 .collect();
         }
     }

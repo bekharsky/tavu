@@ -1,5 +1,29 @@
 use unicode_normalization::UnicodeNormalization;
 
+/// Recognize a contents heading before interpreting the following blocks.
+pub(super) fn contents_heading(text: &str) -> bool {
+    let normalized = text
+        .trim()
+        .trim_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase();
+    matches!(
+        normalized.as_str(),
+        "contents"
+            | "table of contents"
+            | "sommaire"
+            | "table des matières"
+            | "índice"
+            | "indice"
+            | "inhalt"
+            | "inhaltsverzeichnis"
+            | "оглавление"
+            | "содержание"
+            | "sisällys"
+            | "sisällysluettelo"
+            | "目次"
+    )
+}
+
 fn roman(s: &str) -> Option<i32> {
     if s.is_empty() || s.len() > 8 {
         return None;

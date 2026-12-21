@@ -271,6 +271,8 @@ struct NativeBilingualConverter {
                         originalHTML = #"<p class="dedication">\#(escapeXML(original))</p>"#
                     case .centered:
                         originalHTML = #"<p class="centered">\#(escapeXML(original))</p>"#
+                    case .frontMatter:
+                        originalHTML = #"<p class="front-matter">\#(escapeXML(original))</p>"#
                     case .body:
                         originalHTML = "<p>\(escapeXML(original))</p>"
                     }
@@ -433,19 +435,26 @@ struct NativeBilingualConverter {
 
     private func groupBySourceParagraph(_ beads: [Bead], source: [Segment], target: [Segment]) -> [Bead] {
         var output: [Bead] = []
-        var pendingTargets: [Int] = []
-
-        for (index, bead) in beads.enumerated() {
+        for bead in beads {
             guard !bead.source.isEmpty else {
-                let targetKinds = Set(bead.target.map { target[$0].kind })
-                let previousKinds = output.last.map { Set($0.source.map { source[$0].kind }) } ?? []
-                let nextKinds = beads.dropFirst(index + 1).lazy
-                    .first(where: { !$0.source.isEmpty })
-                    .map { Set($0.source.map { source[$0].kind }) } ?? []
-                if !output.isEmpty, !targetKinds.isDisjoint(with: previousKinds) || nextKinds.isDisjoint(with: targetKinds) {
+                if let previous = output.last, let a = previous.source.last,
+                   let t = previous.target.last, let b = bead.target.first,
+                   source[a].kind == .body, !source[a].isHeading,
+                   target[b].kind == .body, target[t].kind == .body,
+                   target[t].chapter == target[b].chapter,
+                   target[t].paragraph == target[b].paragraph {
+                    output[output.count - 1].target.append(contentsOf: bead.target)
+                    continue
+                }
+                // An unmatched translation block (such as a contents list)
+                // has no source paragraph. Keep it separate from its neighbors.
+                if let previous = output.last, previous.source.isEmpty,
+                   let a = previous.target.last, let b = bead.target.first,
+                   target[a].chapter == target[b].chapter,
+                   target[a].paragraph == target[b].paragraph {
                     output[output.count - 1].target.append(contentsOf: bead.target)
                 } else {
-                    pendingTargets.append(contentsOf: bead.target)
+                    output.append(bead)
                 }
                 continue
             }
@@ -460,14 +469,10 @@ struct NativeBilingualConverter {
                 || (output.last?.source.count ?? 0) + bead.source.count <= 3
             if sameParagraphAsPrevious && withinReadingLength {
                 output[output.count - 1].source.append(contentsOf: bead.source)
-                output[output.count - 1].target.append(contentsOf: pendingTargets + bead.target)
+                output[output.count - 1].target.append(contentsOf: bead.target)
             } else {
-                output.append(.init(source: bead.source, target: pendingTargets + bead.target))
+                output.append(bead)
             }
-            pendingTargets.removeAll(keepingCapacity: true)
-        }
-        if !pendingTargets.isEmpty, !output.isEmpty {
-            output[output.count - 1].target.append(contentsOf: pendingTargets)
         }
         return output
     }
@@ -650,6 +655,7 @@ struct NativeBilingualConverter {
             case .tableOfContentsEntry: kind = 2
             case .dedication: kind = 3
             case .centered: kind = 4
+            case .frontMatter: kind = 5
             }
             return .init(chapter: segment.chapter, paragraph: segment.paragraph, kind: kind, ordinal: segment.headingOrdinal)
         }

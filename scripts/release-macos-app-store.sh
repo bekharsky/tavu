@@ -8,8 +8,9 @@ profile="${TAVU_PROVISIONING_PROFILE:-}"
 app_identity="${TAVU_APPLE_DISTRIBUTION_IDENTITY:-}"
 installer_identity="${TAVU_INSTALLER_DISTRIBUTION_IDENTITY:-}"
 bundle_id="${TAVU_BUNDLE_ID:-com.kharion.razvorot}"
-version="${TAVU_MARKETING_VERSION:-1.0}"
-build_number="${TAVU_BUILD_NUMBER:-10}"
+read -r default_version < "$repo_root/VERSION"
+version="${TAVU_MARKETING_VERSION:-$default_version}"
+build_number="${TAVU_BUILD_NUMBER:-12}"
 upload="${TAVU_UPLOAD:-0}"
 
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }

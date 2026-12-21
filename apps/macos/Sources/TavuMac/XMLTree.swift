@@ -18,7 +18,10 @@ final class XMLTreeNode {
     }
 
     var textContent: String {
-        content.map { item in
+        // EPUB headings and verse often use line breaks without surrounding
+        // whitespace. Preserve the word boundary for sentence and chapter detection.
+        if name == "br" { return " " }
+        return content.map { item in
             switch item {
             case .text(let text): text
             case .element(let node): node.textContent

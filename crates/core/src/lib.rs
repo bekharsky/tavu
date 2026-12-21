@@ -191,15 +191,29 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
             }
             paragraph += 1;
         };
+        let mut in_contents = false;
+        let mut title_area = false;
         for block in rendition::reading_blocks(&parsed) {
             let tag = block.value().name();
-            let kind = if tag.starts_with('h') {
+            let text = rendition::plain_text(block);
+            let heading = tag.starts_with('h');
+            if headings::contents_heading(&text) {
+                in_contents = true;
+                title_area = false;
+            } else if heading {
+                in_contents = false;
+                title_area = text.trim().to_lowercase() == title.trim().to_lowercase();
+            }
+            let kind = if in_contents {
+                "toc-entry"
+            } else if title_area && !heading {
+                "front-matter"
+            } else if heading {
                 "heading"
             } else {
                 "body"
             };
-            let text = rendition::plain_text(block);
-            if kind == "heading" && chapter_title.is_empty() {
+            if heading && chapter_title.is_empty() {
                 chapter_title = text.chars().take(100).collect();
             }
             add_block(text, kind);
@@ -793,7 +807,8 @@ pub fn render_rich_with_editions(
                 false
             };
             let merge = groups.last().is_some_and(|g| {
-                g.chapter == segment.chapter
+                !g.source.is_empty()
+                    && g.chapter == segment.chapter
                     && g.paragraph == segment.paragraph
                     && (!splittable || g.source.len() + indices.len() <= 3)
             });
@@ -809,6 +824,32 @@ pub fn render_rich_with_editions(
             groups.last_mut().unwrap().source.extend_from_slice(indices);
         }
         if !pair.target.is_empty() {
+            let continues_translation = pair.source.is_empty()
+                && groups.last().is_some_and(|g| {
+                    match (g.source.last(), g.target.last(), pair.target.first()) {
+                        (Some(&s), Some(&a), Some(&b)) => {
+                            source.segments[s].kind == "body"
+                                && target.segments[a].kind == "body"
+                                && target.segments[b].kind == "body"
+                                && target.segments[a].chapter == target.segments[b].chapter
+                                && target.segments[a].paragraph == target.segments[b].paragraph
+                        }
+                        _ => false,
+                    }
+                });
+            if pair.source.is_empty() && !continues_translation {
+                let (chapter, paragraph) = groups
+                    .last()
+                    .map(|g| (g.chapter, g.paragraph))
+                    .unwrap_or((source.segments[0].chapter, source.segments[0].paragraph));
+                groups.push(ReadingGroup {
+                    chapter,
+                    paragraph,
+                    source: Vec::new(),
+                    translated: Vec::new(),
+                    target: Vec::new(),
+                });
+            }
             if groups.is_empty() {
                 let first = source.segments.first().ok_or("Empty source")?;
                 groups.push(ReadingGroup {
@@ -859,14 +900,21 @@ pub fn render_rich_with_editions(
                 .blocks
                 .get(&paragraph)
                 .ok_or("Missing source paragraph markup")?;
+            // Translation-only gaps must never inherit the preceding source
+            // paragraph's text or typography (contents and front matter often
+            // occur in only one edition).
+            let source_pieces: Vec<_> = pieces.iter().filter(|p| !p.source.is_empty()).collect();
             let slices = (|| {
-                if pieces.len() < 2 {
-                    return None;
+                if source_pieces.len() == 1 {
+                    return Some(vec![html.clone()]);
+                }
+                if source_pieces.is_empty() {
+                    return Some(Vec::new());
                 }
                 let mut index = markup::Markup::new(html, None, true)?;
                 let mut cursor = 0;
                 let mut ranges = Vec::new();
-                for piece in &pieces {
+                for piece in &source_pieces {
                     let mut first = None;
                     for &i in &piece.source {
                         let text = &source.segments[i].text;
@@ -888,7 +936,13 @@ pub fn render_rich_with_editions(
                     .collect::<Option<Vec<_>>>()
             })();
             if let Some(slices) = slices {
-                for (original, piece) in slices.iter().zip(&pieces) {
+                let mut slices = slices.iter();
+                for piece in &pieces {
+                    let original = if piece.source.is_empty() {
+                        ""
+                    } else {
+                        slices.next().unwrap()
+                    };
                     append_pair(
                         &mut bodies[chapter],
                         original,
@@ -901,15 +955,17 @@ pub fn render_rich_with_editions(
                     );
                 }
             } else {
-                let translated: Vec<_> = pieces
+                // Preserve the complete source paragraph if its markup cannot
+                // be sliced safely. Keep unmatched translations separate.
+                let translated: Vec<_> = source_pieces
                     .iter()
                     .flat_map(|g| g.translated.iter().cloned())
                     .collect();
-                let source_indices: Vec<_> = pieces
+                let source_indices: Vec<_> = source_pieces
                     .iter()
                     .flat_map(|g| g.source.iter().copied())
                     .collect();
-                let target_indices: Vec<_> = pieces
+                let target_indices: Vec<_> = source_pieces
                     .iter()
                     .flat_map(|g| g.target.iter().copied())
                     .collect();
@@ -923,6 +979,18 @@ pub fn render_rich_with_editions(
                     options.columns,
                     options.equal_translation,
                 );
+                for gap in pieces.iter().filter(|g| g.source.is_empty()) {
+                    append_pair(
+                        &mut bodies[chapter],
+                        "",
+                        &gap.translated,
+                        &language,
+                        &[],
+                        &gap.target,
+                        options.columns,
+                        options.equal_translation,
+                    );
+                }
             }
         }
         for (_, image) in rich.images.iter().skip(image_index) {
@@ -976,6 +1044,80 @@ mod tests {
     use super::*;
     const SOURCE: &[u8] = include_bytes!("../tests/fixtures/source.epub");
     const TARGET: &[u8] = include_bytes!("../tests/fixtures/target.epub");
+
+    #[test]
+    fn captains_daughter_separates_gutenberg_and_contents_from_chapter() {
+        let source = parse_book(include_bytes!(
+            "../../../web/public/library/books/captains-daughter/ru.epub"
+        ))
+        .unwrap();
+        let target = parse_book(include_bytes!(
+            "../../../web/public/library/books/captains-daughter/fi.epub"
+        ))
+        .unwrap();
+        assert!(!target
+            .segments
+            .iter()
+            .any(|s| s.text.contains("Produced by Tapio")
+                || s.text.contains("The Project Gutenberg eBook")));
+        assert!(target
+            .segments
+            .iter()
+            .any(|s| s.kind == "toc-entry" && s.text.contains("SISÄLLYS")));
+        assert!(target
+            .segments
+            .iter()
+            .any(|s| s.kind == "front-matter" && s.text.contains("Helsinki, 1876")));
+        let a = source
+            .segments
+            .iter()
+            .position(|s| s.text.starts_with("Отец мой Андрей Петрович"))
+            .unwrap();
+        let b = target
+            .segments
+            .iter()
+            .position(|s| s.text.starts_with("Isäni, Andrei Petrovitsh Grinev"))
+            .unwrap();
+        let pairs = align_structural(&source, &target).unwrap();
+        assert!(pairs
+            .iter()
+            .any(|p| p.source.contains(&a) && p.target.contains(&b)));
+    }
+
+    #[test]
+    fn rich_export_keeps_unmatched_translation_in_its_own_pair() {
+        let book = parse_book(SOURCE).unwrap();
+        let mut pairs = vec![
+            Pair {
+                source: vec![0],
+                target: vec![0],
+            },
+            Pair {
+                source: vec![],
+                target: vec![1],
+            },
+            Pair {
+                source: vec![1],
+                target: vec![],
+            },
+        ];
+        pairs.extend((2..book.segments.len()).map(|i| Pair {
+            source: vec![i],
+            target: vec![i],
+        }));
+        let output = render_rich(
+            &book,
+            &book,
+            &pairs,
+            SOURCE,
+            "urn:uuid:gap",
+            "2026-01-01T00:00:00Z",
+        )
+        .unwrap();
+        let mut zip = ZipArchive::new(Cursor::new(output.as_slice())).unwrap();
+        let chapter = read_entry(&mut zip, "OEBPS/text/chapter-1.xhtml").unwrap();
+        assert!(chapter.contains(r#"data-source="" data-target="1""#));
+    }
 
     #[test]
     fn parses_spine_and_preserves_unique_text() {
