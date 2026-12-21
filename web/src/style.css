@@ -424,3 +424,12 @@ dialog p { color: var(--muted); line-height: 1.5; }
   .header-note { display: none; }
   .header-actions { gap: 10px; }
 }
+
+.quality-warning {
+  color: var(--text);
+  border-inline-start: 3px solid #c18b3b;
+  background: color-mix(in srgb, #c18b3b 12%, transparent);
+  padding: .75rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: .4rem;
+}
