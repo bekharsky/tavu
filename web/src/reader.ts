@@ -20,9 +20,6 @@ const element = <T extends HTMLElement>(id: string) => document.getElementById(i
 const colorSwitch = element<HTMLInputElement>("reader-colors");
 function updateColorControl() {
   colorSwitch.checked = sentenceColors;
-  element("reader-help").textContent = sentenceColors
-    ? "Matching sentences share a color."
-    : "Select a sentence to highlight its matching passage.";
 }
 updateColorControl();
 colorSwitch.addEventListener("change", () => {
@@ -168,11 +165,13 @@ function attach(contents: Contents, reading: Reading, sourcePairs: Map<number, n
     .parallel-table td > :first-child, .parallel-table .translation { margin-top:0; }
     .parallel-table td > :last-child, .parallel-table .translation,
     .parallel-table .original > :last-child { margin-bottom:0; }
-    ::highlight(tavu-active) { background:#f4d28c; color:#242d34; }
-    .tavu-selected { background:#f4d28c !important; color:#242d34 !important; }
-    ${["#f8e9ba", "#dceee4", "#e4e6f8", "#f7e0d5", "#dcecf4", "#efdef1"].map((color, i) =>
+    ::highlight(tavu-active) { background:#f6e7c4; color:#242d34; }
+    .tavu-selected { background:#f6e7c4 !important; color:#242d34 !important; }
+    html[data-tavu-theme="dark"] ::highlight(tavu-active) { background:#4a412e; color:#e7e9e9; }
+    html[data-tavu-theme="dark"] .tavu-selected { background:#4a412e !important; color:#e7e9e9 !important; }
+    ${["#fcf3dc", "#e7f3eb", "#eeeffb", "#fbede6", "#e8f3f8", "#f5eaf6"].map((color, i) =>
       `::highlight(tavu-pair-${i}) { background:${color}; } .tavu-color-${i} { background:${color}; }`).join("\n")}
-    ${["#514426", "#294538", "#383c58", "#51382e", "#2c4250", "#48344d"].map((color, i) =>
+    ${["#353124", "#25392f", "#303249", "#3b2e29", "#273741", "#382b3b"].map((color, i) =>
       `html[data-tavu-theme="dark"] ::highlight(tavu-pair-${i}) { background:${color}; }
        html[data-tavu-theme="dark"] .tavu-color-${i} { background:${color}; }`).join("\n")}
   `;

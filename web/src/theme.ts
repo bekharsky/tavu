@@ -8,9 +8,8 @@ try {
 } catch { /* Storage may be unavailable. */ }
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
-  const label = `Switch to ${theme === "light" ? "dark" : "light"} theme`;
-  button.setAttribute("aria-label", label);
-  button.title = label;
+  button.setAttribute("aria-checked", String(theme === "dark"));
+  button.title = `Switch to ${theme === "light" ? "dark" : "light"} theme`;
   document.querySelectorAll<HTMLIFrameElement>("#reader iframe").forEach(frame => {
     const root = frame.contentDocument?.documentElement;
     if (root) root.dataset.tavuTheme = theme;

@@ -60,3 +60,7 @@ Copyright status varies by country and translation.
 ### Example edition rights
 
 See the [edition-by-edition source and rights audit](docs/example-library-rights-audit.md). The library is limited to preliminarily reviewed editions. The audit records excluded editions and remaining limitations.
+
+### Theme switch
+
+The switch uses a native button with switch semantics and local CSS. Its design was informed by [Google Chrome Labs' dark-mode toggle](https://github.com/GoogleChromeLabs/dark-mode-toggle) (Apache-2.0). The included sun and moon icons are from [Lucide](https://lucide.dev/) and are distributed with their [ISC license](web/public/icons/LICENSE).

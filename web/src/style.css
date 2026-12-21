@@ -380,3 +380,38 @@ dialog p { color: var(--muted); line-height: 1.5; }
 .example-source-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .example-source-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .example-source-link[hidden] { display: none; }
+
+.header-actions { display: flex; align-items: center; gap: 18px; }
+.header-link { color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.header-link:hover, .header-link[aria-current="page"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.theme-switch {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; place-items: center;
+  width: 70px; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--muted); cursor: pointer; isolation: isolate;
+}
+.theme-switch-thumb {
+  position: absolute; z-index: -1; top: 3px; left: 3px; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--control); transition: transform .18s ease, background .18s ease;
+}
+.theme-switch[aria-checked="true"] .theme-switch-thumb { transform: translateX(34px); }
+.switch-sun, .switch-moon {
+  width: 17px; height: 17px; background: currentColor;
+  mask: var(--switch-icon) center / contain no-repeat;
+  -webkit-mask: var(--switch-icon) center / contain no-repeat;
+}
+.switch-sun { --switch-icon: url("../public/icons/sun.svg"); }
+.switch-moon { --switch-icon: url("../public/icons/moon.svg"); }
+.theme-switch[aria-checked="false"] .switch-sun, .theme-switch[aria-checked="true"] .switch-moon { color: var(--ink); }
+.theme-switch:focus-visible, .close-button:focus-visible, .header-link:focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 3px;
+}
+.close-button { border: 0; background: transparent; color: var(--muted); width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+.close-button:hover { color: var(--ink); }
+.settings-footer { justify-content: flex-end; }
+.settings-error { color: var(--error-ink) !important; font-size: 13px; margin: 14px 0 0; }
+.reader-footer { justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .theme-switch-thumb { transition: none; } }
+@media (max-width: 440px) {
+  .header-note { display: none; }
+  .header-actions { gap: 10px; }
+}

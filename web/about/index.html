@@ -7,7 +7,7 @@
   <link rel="canonical" href="https://bekharsky.github.io/tavu-web/about/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Tavu" />
-  <meta property="og:title" content="About Tavu" />
+  <meta property="og:title" content="How to use Tavu" />
   <meta property="og:description" content="Learn how Tavu creates parallel EPUB books, aligns original and translated passages, and processes books privately in your browser." />
   <meta property="og:url" content="https://bekharsky.github.io/tavu-web/about/" />
   <meta property="og:image" content="https://bekharsky.github.io/tavu-web/og-image-v5.png" />
@@ -16,7 +16,7 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Tavu Parallel Book Creator, with an open book and subtle matching colored lines on both pages." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="About Tavu" />
+  <meta name="twitter:title" content="How to use Tavu" />
   <meta name="twitter:description" content="Learn how Tavu creates parallel EPUB books, aligns original and translated passages, and processes books privately in your browser." />
   <meta name="twitter:image" content="https://bekharsky.github.io/tavu-web/og-image-v5.png" />
   <meta name="twitter:image:alt" content="Tavu Parallel Book Creator, with an open book and subtle matching colored lines on both pages." />
@@ -28,7 +28,7 @@
       document.documentElement.dataset.theme = theme === "light" || theme === "dark" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     } catch { document.documentElement.dataset.theme = "light"; }
   </script>
-  <title>About Tavu</title>
+  <title>How to use Tavu</title>
 </head>
 <body>
   <header class="masthead">
@@ -38,12 +38,18 @@
         <span class="brand-labels"><span>Tavu</span><span class="header-note">Parallel Book Creator</span></span>
       </a>
     </div>
-    <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch to dark theme"><span class="theme-icon" aria-hidden="true"></span></button>
+    <div class="header-actions">
+      <a id="how-to-use" class="header-link" href="./">How to use</a>
+      <button id="theme-toggle" class="theme-switch" type="button" role="switch" aria-label="Dark theme" aria-checked="false">
+        <span class="theme-switch-thumb" aria-hidden="true"></span>
+        <span class="switch-sun" aria-hidden="true"></span><span class="switch-moon" aria-hidden="true"></span>
+      </button>
+    </div>
   </header>
   <main>
     <article class="about-page">
       <a class="back-link" href="../">← Back to creator</a>
-      <h1>About Tavu</h1>
+      <h1>How to use Tavu</h1>
       <p class="about-lead">Read a book in two languages, with each passage paired with its translation.</p>
       <h2>What is Tavu?</h2>
       <p>Tavu creates a parallel EPUB from two editions of the same book. It matches passages across languages so you can follow the original and translation together.</p>

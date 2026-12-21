@@ -6,11 +6,15 @@ const about = new URL("./about/", home);
 const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
 if (icon) icon.href = icon.href;
 const creator = document.querySelector<HTMLElement>("main")!;
-const aboutLink = document.querySelector<HTMLAnchorElement>("footer a")!;
+const aboutLink = document.querySelector<HTMLAnchorElement>("#how-to-use")!;
+aboutLink.href = about.href;
+const brand = document.querySelector<HTMLAnchorElement>(".brand");
+if (brand) brand.href = home.href;
 let page: HTMLElement | undefined;
 
 function showAbout(show: boolean) {
   if (show) {
+    aboutLink.setAttribute("aria-current", "page");
     if (!page) {
       const parsed = new DOMParser().parseFromString(aboutMarkup, "text/html");
       page = document.importNode(parsed.querySelector("main")!, true);
@@ -23,8 +27,9 @@ function showAbout(show: boolean) {
     }
     creator.hidden = true;
     page.hidden = false;
-    document.title = "About Tavu";
+    document.title = "How to use Tavu";
   } else {
+    aboutLink.removeAttribute("aria-current");
     if (page) page.hidden = true;
     creator.hidden = false;
     document.title = "Tavu — Parallel Book Creator";
@@ -45,7 +50,7 @@ aboutLink.addEventListener("click", event => {
   event.preventDefault();
   navigate(about);
 });
-document.querySelector(".brand")?.addEventListener("click", event => {
+brand?.addEventListener("click", event => {
   if (location.pathname !== about.pathname || !plainClick(event)) return;
   event.preventDefault();
   navigate(home);
