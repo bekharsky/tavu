@@ -6,7 +6,105 @@
   "labels": [
     {
       "source": [
-        211
+        168
+      ],
+      "target": [
+        48
+      ]
+    },
+    {
+      "source": [
+        169
+      ],
+      "target": [
+        49
+      ]
+    },
+    {
+      "source": [
+        170
+      ],
+      "target": [
+        50
+      ]
+    },
+    {
+      "source": [
+        171
+      ],
+      "target": [
+        51
+      ]
+    },
+    {
+      "source": [
+        172
+      ],
+      "target": [
+        52
+      ]
+    },
+    {
+      "source": [
+        173
+      ],
+      "target": [
+        53
+      ]
+    },
+    {
+      "source": [
+        174,
+        175
+      ],
+      "target": [
+        54,
+        55
+      ]
+    },
+    {
+      "source": [
+        176
+      ],
+      "target": [
+        56
+      ]
+    },
+    {
+      "source": [
+        179
+      ],
+      "target": [
+        57
+      ]
+    },
+    {
+      "source": [
+        180
+      ],
+      "target": [
+        58
+      ]
+    },
+    {
+      "source": [
+        181
+      ],
+      "target": [
+        59
+      ]
+    },
+    {
+      "source": [
+        182
+      ],
+      "target": [
+        60
+      ]
+    },
+    {
+      "source": [
+        183
       ],
       "target": [
         61
@@ -14,121 +112,17 @@
     },
     {
       "source": [
-        212
+        184,
+        185,
+        186
       ],
       "target": [
-        62
-      ]
-    },
-    {
-      "source": [
-        213,
-        214
-      ],
-      "target": [
-        63
-      ]
-    },
-    {
-      "source": [
-        215,
-        216
-      ],
-      "target": [
+        62,
+        63,
         64
-      ]
-    },
-    {
-      "source": [
-        217,
-        218
-      ],
-      "target": [
-        65
-      ]
-    },
-    {
-      "source": [
-        219,
-        220
-      ],
-      "target": [
-        66
-      ]
-    },
-    {
-      "source": [
-        221,
-        222
-      ],
-      "target": [
-        67,
-        68
-      ]
-    },
-    {
-      "source": [
-        223
-      ],
-      "target": [
-        69
-      ]
-    },
-    {
-      "source": [
-        226
-      ],
-      "target": [
-        70
-      ]
-    },
-    {
-      "source": [
-        227,
-        228,
-        229
-      ],
-      "target": [
-        71
-      ]
-    },
-    {
-      "source": [
-        230
-      ],
-      "target": [
-        72
-      ]
-    },
-    {
-      "source": [
-        231
-      ],
-      "target": [
-        73
-      ]
-    },
-    {
-      "source": [
-        232
-      ],
-      "target": [
-        74
-      ]
-    },
-    {
-      "source": [
-        233,
-        234,
-        235
-      ],
-      "target": [
-        75,
-        76,
-        77
       ]
     }
   ],
-  "sourceAnchor": "IT is a truth universally",
-  "targetAnchor": "Yleisesti on myönnetty"
+  "sourceAnchor": "IT is a truth universally acknowledged, ",
+  "targetAnchor": "Yleisesti on myönnetty todeksi, että hyv"
 }

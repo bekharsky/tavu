@@ -1,3 +1,5 @@
+mod refine;
+mod semantic;
 use crate::{align_grid, Pair};
 use serde::Deserialize;
 use std::ffi::c_void;
@@ -8,6 +10,8 @@ struct Segment {
     paragraph: usize,
     kind: u8,
     ordinal: Option<i32>,
+    #[serde(default)]
+    anchor_candidate: bool,
 }
 
 #[derive(Deserialize)]
@@ -18,11 +22,34 @@ struct Request {
     structural: bool,
 }
 
+// Internal kinds only. Keep the original text and indices for both renderers.
+const NOTE: u8 = 6;
+const BACK_MATTER: u8 = 7;
+
+fn numbered_note(text: &str) -> bool {
+    text.strip_prefix('[')
+        .and_then(|s| s.split_once(']'))
+        .is_some_and(|(n, rest)| {
+            !n.is_empty()
+                && n.len() <= 3
+                && n.bytes().all(|b| b.is_ascii_digit())
+                && rest.starts_with(char::is_whitespace)
+        })
+}
+
 fn metadata(book: &crate::Book) -> Vec<Segment> {
+    let mut note_paragraph = None;
     book.segments
         .iter()
-        .map(|s| {
-            let kind = match s.kind.as_str() {
+        .enumerate()
+        .map(|(i, s)| {
+            let key = (s.chapter, s.paragraph);
+            let first =
+                i == 0 || (book.segments[i - 1].chapter, book.segments[i - 1].paragraph) != key;
+            if first && (s.kind == "note" || (s.kind == "body" && numbered_note(&s.text))) {
+                note_paragraph = Some(key);
+            }
+            let mut kind = match s.kind.as_str() {
                 "heading" => 1,
                 "toc-entry" => 2,
                 "dedication" => 3,
@@ -30,6 +57,29 @@ fn metadata(book: &crate::Book) -> Vec<Segment> {
                 "front-matter" => 5,
                 _ => 0,
             };
+            if s.text.starts_with("*** END OF THE PROJECT GUTENBERG EBOOK") {
+                kind = BACK_MATTER;
+            } else if first && i > book.segments.len() / 2 && s.text.len() < 160 {
+                let title = s.text.trim_end_matches([':', '.']).to_lowercase();
+                if (kind == 1
+                    && (title.starts_with("приложение ")
+                        || title == "приложение"
+                        || title == "appendix"))
+                    || (matches!(
+                        title.as_str(),
+                        "viiteselitykset" | "notes" | "endnotes" | "примечания" | "footnotes"
+                    ) && (kind == 1
+                        || book
+                            .segments
+                            .get(i + 1)
+                            .is_some_and(|next| numbered_note(&next.text))))
+                {
+                    kind = BACK_MATTER;
+                }
+            }
+            if kind != BACK_MATTER && note_paragraph == Some(key) {
+                kind = NOTE;
+            }
             let ordinal = if kind == 0 || kind == 1 {
                 crate::headings::ordinal(&s.text, kind == 1)
             } else {
@@ -41,6 +91,13 @@ fn metadata(book: &crate::Book) -> Vec<Segment> {
                 kind
             };
             Segment {
+                anchor_candidate: s
+                    .text
+                    .chars()
+                    .filter(|c| c.is_alphabetic())
+                    .take(18)
+                    .count()
+                    == 18,
                 chapter: s.chapter,
                 paragraph: s.paragraph,
                 kind,
@@ -56,7 +113,7 @@ fn prepare_vectors_with_metadata(
     semantic: &[f32],
     dim: usize,
 ) -> Result<Vec<f32>, String> {
-    use crate::features::{vectors, Passage, WIDTH};
+    use crate::features::{narrative_vectors, Passage, WIDTH};
     if dim == 0
         || dim > 2048
         || book.segments.is_empty()
@@ -76,7 +133,9 @@ fn prepare_vectors_with_metadata(
         })
         .collect();
     let mut output = vec![0.; passages.len() * (dim + WIDTH)];
-    vectors(&passages, semantic, dim, &mut output);
+    narrative_vectors(&passages, semantic, dim, &mut output, |i| {
+        segments[i].kind != NOTE
+    });
     Ok(output)
 }
 
@@ -115,10 +174,101 @@ pub(super) fn align_editions(
     )
 }
 
-fn same_paragraph(segments: &[Segment], start: usize, length: usize) -> bool {
-    segments[start..start + length]
+// A single numeral can be a year or a volume. Require a sequence shared by
+// both editions, and leave repeated numbering (e.g. multiple volumes) alone.
+fn chapter_anchors(source: &[Segment], target: &[Segment]) -> Vec<(usize, usize)> {
+    let unique = |segments: &[Segment]| {
+        let mut map = std::collections::BTreeMap::new();
+        for (i, s) in segments.iter().enumerate() {
+            if let Some(n) = s.ordinal {
+                map.entry(n).and_modify(|v| *v = None).or_insert(Some(i));
+            }
+        }
+        map
+    };
+    let right = unique(target);
+    let common: Vec<_> = unique(source)
+        .into_iter()
+        .filter_map(|(n, i)| Some((n, i?, (*right.get(&n)?)?)))
+        .collect();
+    let mut anchors = Vec::new();
+    for run in
+        common.chunk_by(|a, b| a.0.checked_add(1) == Some(b.0) && a.1 + 1 < b.1 && a.2 + 1 < b.2)
+    {
+        if run.len() >= 3
+            && anchors
+                .last()
+                .is_none_or(|&(i, j)| i < run[0].1 && j < run[0].2)
+        {
+            anchors.extend(run.iter().map(|&(_, i, j)| (i, j)));
+        }
+    }
+    anchors
+}
+
+// Some editions merge chapters and continue with shifted numbers. A nearby
+// opening that matches substantially better vetoes the hard boundary.
+fn check_openings(
+    anchors: &[(usize, usize)],
+    left: &Ranges,
+    right: &Ranges,
+) -> Vec<(usize, usize)> {
+    let similarity = |i: usize, j: usize| {
+        let mut sum = 0.0;
+        for a in i + 1..=i + 6 {
+            sum += (j + 1..=j + 6)
+                .map(|b| dot(left.get(a, 1), right.get(b, 1)))
+                .fold(0.0, f32::max);
+        }
+        sum / 6.0
+    };
+    let mut keep = vec![true; anchors.len()];
+    for (k, &(i, j)) in anchors.iter().enumerate() {
+        if i + 6 >= left.count || j + 6 >= right.count {
+            continue;
+        }
+        let score = similarity(i, j);
+        for &(x, y) in &anchors[k.saturating_sub(1)..(k + 2).min(anchors.len())] {
+            if x == i || x + 6 >= left.count || y + 6 >= right.count {
+                continue;
+            }
+            if similarity(i, y).max(similarity(x, j)) > score + 0.08 {
+                keep[k] = false;
+            }
+        }
+    }
+    anchors
         .iter()
-        .all(|s| s.chapter == segments[start].chapter && s.paragraph == segments[start].paragraph)
+        .copied()
+        .zip(keep)
+        .filter_map(|(pair, ok)| ok.then_some(pair))
+        .collect()
+}
+
+// Notes can also occur between chapters. Only detach a trailing section.
+fn story_end(segments: &[Segment]) -> usize {
+    let after_last_heading = segments
+        .iter()
+        .rposition(|s| s.kind == 1 && s.ordinal.is_some())
+        .map_or(0, |i| i + 1);
+    segments
+        .iter()
+        .enumerate()
+        .skip(after_last_heading)
+        .find_map(|(i, s)| (s.kind == BACK_MATTER).then_some(i))
+        .unwrap_or(segments.len())
+}
+
+fn prose_span(s: &[Segment]) -> bool {
+    s.iter().all(|x| x.kind == 0 && x.chapter == s[0].chapter)
+}
+
+fn paragraph_cost(s: &[Segment]) -> f32 {
+    if s[0].paragraph != s[s.len() - 1].paragraph {
+        0.08
+    } else {
+        0.0
+    }
 }
 
 fn adjustment(source: &[Segment], target: &[Segment]) -> f32 {
@@ -198,12 +348,18 @@ struct Ranges {
     dim: usize,
 }
 impl Ranges {
+    #[cfg(test)]
     fn new(v: &[f32], count: usize, dim: usize) -> Self {
+        Self::indexed(v, &(0..count).collect::<Vec<_>>(), dim)
+    }
+    fn indexed(v: &[f32], indices: &[usize], dim: usize) -> Self {
+        let count = indices.len();
         let mut data = vec![0.0; 3 * count * dim];
         for i in 0..count {
             let mut sum = vec![0.0; dim];
             for len in 1..=3.min(count - i) {
-                for (s, x) in sum.iter_mut().zip(&v[(i + len - 1) * dim..(i + len) * dim]) {
+                let start = indices[i + len - 1] * dim;
+                for (s, x) in sum.iter_mut().zip(&v[start..start + dim]) {
                     *s += *x;
                 }
                 let magnitude = dot(&sum, &sum).sqrt();
@@ -224,7 +380,7 @@ impl Ranges {
 }
 
 fn align(
-    request: Request,
+    mut request: Request,
     sv: &[f32],
     tv: &[f32],
     dim: usize,
@@ -246,24 +402,202 @@ fn align(
     } else {
         (0.0, -0.34)
     };
-    let sr = Ranges::new(sv, n, dim);
-    let tr = Ranges::new(tv, m, dim);
-    let radius = 360.min(60.max((n.max(m) as f64 * 0.04) as usize));
-    align_grid(
-        n,
-        m,
-        radius,
-        |i, a| same_paragraph(&request.source, i, a),
-        |j, b| same_paragraph(&request.target, j, b),
-        |i, j, a, b| {
-            if a == 0 || b == 0 {
-                return gap;
+    // Keep an index into the edition, but calculate positions on narrative only.
+    let smap = narrative(&mut request.source);
+    let tmap = narrative(&mut request.target);
+    let sr = Ranges::indexed(sv, &smap, dim);
+    let tr = Ranges::indexed(tv, &tmap, dim);
+    let (sn, tn) = (smap.len(), tmap.len());
+    let anchors = chapter_anchors(&request.source[..sn], &request.target[..tn]);
+    let anchors = if request.structural {
+        anchors
+    } else {
+        check_openings(&anchors, &sr, &tr)
+    };
+    let mut pairs = Vec::new();
+    let (mut si, mut tj) = (0, 0);
+    if anchors.is_empty() && !request.structural && sn.abs_diff(tn) >= 60 {
+        let (short, long) = if sn < tn { (&sr, &tr) } else { (&tr, &sr) };
+        if let Some(offset) = preface(short, long) {
+            if sn < tn {
+                tj = offset;
+            } else {
+                si = offset;
             }
-            dot(sr.get(i, a), tr.get(j, b)) - bias - a.abs_diff(b) as f32 * 0.035
-                + adjustment(&request.source[i..i + a], &request.target[j..j + b])
-        },
-        |i| tick(i as f64 / n as f64),
-    )
+        }
+    }
+    gaps(&mut pairs, 0..si, 0..tj);
+    for (ei, ej) in anchors.into_iter().chain([(sn, tn)]) {
+        let source = &request.source[si..ei];
+        let target = &request.target[tj..ej];
+        let (a_len, b_len) = (source.len(), target.len());
+        // A very uneven prefix can be a whole essay. Do not force it through
+        // a narrow diagonal or match it to the other edition's dedication.
+        if a_len == 0
+            || b_len == 0
+            || (si == 0
+                && ei < sn
+                && request.source[ei].ordinal == Some(1)
+                && a_len.max(b_len) > 4 * a_len.min(b_len) + 24)
+        {
+            gaps(&mut pairs, si..ei, tj..ej);
+        } else {
+            let mut guides = if request.structural {
+                vec![]
+            } else {
+                semantic::guides(source, target, &sr, &tr, si, tj, |_| {
+                    tick(si as f64 / n as f64)
+                })?
+            };
+            if si == 0 && tj == 0 {
+                (si, tj) = semantic::start(source, target, &sr, &tr, &guides);
+                gaps(&mut pairs, 0..si, 0..tj);
+                for (i, j) in &mut guides {
+                    *i -= si;
+                    *j -= tj;
+                }
+            }
+            let source = &request.source[si..ei];
+            let target = &request.target[tj..ej];
+            let (a_len, b_len) = (source.len(), target.len());
+            let radius = (a_len.max(b_len) / 25)
+                .clamp(60, 360)
+                .max(b_len.div_ceil(a_len));
+            let centers = semantic::centers(a_len, b_len, &guides, radius);
+            let local = align_grid(
+                &centers,
+                b_len,
+                radius,
+                |i, a| {
+                    prose_span(&source[i..i + a]) && smap[si + i + a - 1] == smap[si + i] + a - 1
+                },
+                |j, b| {
+                    prose_span(&target[j..j + b]) && tmap[tj + j + b - 1] == tmap[tj + j] + b - 1
+                },
+                |i, j, a, b| {
+                    if a == 0 || b == 0 {
+                        return gap;
+                    }
+                    let (left, right) = (&source[i..i + a], &target[j..j + b]);
+                    dot(sr.get(si + i, a), tr.get(tj + j, b)) - bias - a.abs_diff(b) as f32 * 0.035
+                        + adjustment(left, right)
+                        - paragraph_cost(left)
+                        - paragraph_cost(right)
+                },
+                |i| tick((si + i) as f64 / n as f64),
+            )?;
+            for mut pair in local {
+                for i in &mut pair.source {
+                    *i += si;
+                }
+                for j in &mut pair.target {
+                    *j += tj;
+                }
+                pairs.push(pair);
+            }
+        }
+        if ei < sn {
+            pairs.push(Pair {
+                source: vec![ei],
+                target: vec![ej],
+            });
+            (si, tj) = (ei + 1, ej + 1);
+        }
+    }
+    if !request.structural {
+        pairs = refine::refine(
+            pairs,
+            refine::Side {
+                text: &request.source,
+                indices: &smap,
+                ranges: &sr,
+            },
+            refine::Side {
+                text: &request.target,
+                indices: &tmap,
+                ranges: &tr,
+            },
+            || tick(1.0),
+        )?;
+    }
+    let mut output = Vec::with_capacity(pairs.len());
+    let (mut i, mut j) = (0, 0);
+    for mut pair in pairs {
+        for a in &mut pair.source {
+            *a = smap[*a];
+        }
+        for b in &mut pair.target {
+            *b = tmap[*b];
+        }
+        gaps(
+            &mut output,
+            i..pair.source.first().copied().unwrap_or(i),
+            j..pair.target.first().copied().unwrap_or(j),
+        );
+        if let Some(last) = pair.source.last() {
+            i = last + 1;
+        }
+        if let Some(last) = pair.target.last() {
+            j = last + 1;
+        }
+        output.push(pair);
+    }
+    gaps(&mut output, i..n, j..m);
+    Ok(output)
+}
+
+fn narrative(segments: &mut Vec<Segment>) -> Vec<usize> {
+    segments.truncate(story_end(segments));
+    let mut map = Vec::new();
+    let mut index = 0;
+    segments.retain(|s| {
+        let keep = !matches!(s.kind, NOTE | BACK_MATTER);
+        if keep {
+            map.push(index);
+        }
+        index += 1;
+        keep
+    });
+    map
+}
+
+// For an unnumbered opening require independent, distinctive matches on the
+// same diagonal. A quoted sentence or repeated reply alone cannot move a book.
+fn preface(short: &Ranges, long: &Ranges) -> Option<usize> {
+    let mut votes = std::collections::BTreeMap::new();
+    for i in 0..short.count.min(12) {
+        let mut best = (0, 0.0);
+        let mut runner_up = 0.0_f32;
+        for j in 0..long.count {
+            let score = dot(short.get(i, 1), long.get(j, 1));
+            if score > best.1 {
+                runner_up = best.1;
+                best = (j, score);
+            } else {
+                runner_up = runner_up.max(score);
+            }
+        }
+        if best.1 >= 0.68 && best.1 - runner_up >= 0.08 && best.0 >= i {
+            *votes.entry(best.0 - i).or_insert(0) += 1;
+        }
+    }
+    let mut candidates = votes.into_iter().filter(|&(_, count)| count >= 4);
+    let (offset, _) = candidates.next()?;
+    (candidates.next().is_none()
+        && offset >= 30
+        && offset.abs_diff(long.count - short.count) <= short.count / 4)
+        .then_some(offset)
+}
+
+fn gaps(pairs: &mut Vec<Pair>, source: std::ops::Range<usize>, target: std::ops::Range<usize>) {
+    pairs.extend(source.map(|i| Pair {
+        source: vec![i],
+        target: vec![],
+    }));
+    pairs.extend(target.map(|j| Pair {
+        source: vec![],
+        target: vec![j],
+    }));
 }
 
 type Progress = extern "C" fn(*mut c_void, f64) -> u8;
@@ -317,7 +651,7 @@ pub unsafe extern "C" fn tavu_core_align_json(
 
 /// Structure-only alignment for diagnostics and benchmark baselines.
 pub(super) fn structural(source: &crate::Book, target: &crate::Book) -> Result<Vec<Pair>, String> {
-    use crate::features::{vectors, Passage, WIDTH};
+    use crate::features::{narrative_vectors, Passage, WIDTH};
     let prepare = |book: &crate::Book| {
         let segments = metadata(book);
         let passages: Vec<_> = segments
@@ -332,7 +666,7 @@ pub(super) fn structural(source: &crate::Book, target: &crate::Book) -> Result<V
             .collect();
         let mut output = vec![0.; passages.len() * WIDTH];
         if !passages.is_empty() {
-            vectors(&passages, &[], 0, &mut output);
+            narrative_vectors(&passages, &[], 0, &mut output, |i| segments[i].kind != NOTE);
         }
         (segments, output)
     };
@@ -357,6 +691,7 @@ mod tests {
 
     fn request() -> Request {
         let segment = || Segment {
+            anchor_candidate: true,
             chapter: 0,
             paragraph: 0,
             kind: 0,
@@ -383,6 +718,7 @@ mod tests {
     #[test]
     fn heading_anchors_match_ordinals() {
         let heading = |ordinal| Segment {
+            anchor_candidate: false,
             chapter: 0,
             paragraph: 0,
             kind: 1,
@@ -391,6 +727,7 @@ mod tests {
         assert_eq!(adjustment(&[heading(2)], &[heading(2)]), 1.6);
         assert_eq!(adjustment(&[heading(2)], &[heading(3)]), -1.6);
         let body = Segment {
+            anchor_candidate: true,
             chapter: 0,
             paragraph: 0,
             kind: 0,
@@ -398,4 +735,103 @@ mod tests {
         };
         assert_eq!(adjustment(&[heading(2)], &[body]), -2.4);
     }
+
+    #[test]
+    fn library_chapters_bound_the_story_without_losing_text() {
+        let load = |name: &str, lang: &str| {
+            let path = format!(
+                "{}/../../web/public/library/books/{name}/{lang}.epub",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            crate::parse_book(&std::fs::read(path).unwrap()).unwrap()
+        };
+        for (name, lang, count) in [
+            ("fathers-and-sons", "en", 28),
+            ("captains-daughter", "fi", 13),
+        ] {
+            let a = load(name, "ru");
+            let b = load(name, lang);
+            let source = metadata(&a);
+            let target = metadata(&b);
+            let anchors = chapter_anchors(&source, &target);
+            assert_eq!(anchors.len(), count);
+            let pairs = align(
+                Request {
+                    source,
+                    target,
+                    structural: true,
+                },
+                &vec![1.; a.segments.len()],
+                &vec![1.; b.segments.len()],
+                1,
+                |_| true,
+            )
+            .unwrap();
+            assert!(pairs
+                .iter()
+                .flat_map(|p| p.source.iter().copied())
+                .eq(0..a.segments.len()));
+            assert!(pairs
+                .iter()
+                .flat_map(|p| p.target.iter().copied())
+                .eq(0..b.segments.len()));
+            for &(i, j) in &anchors {
+                assert!(pairs.iter().any(|p| p.source == [i] && p.target == [j]));
+            }
+            if lang == "en" {
+                let (i, j) = anchors[0];
+                assert!(a.segments[i + 1].text.contains("Что, Петр"));
+                assert!(b.segments[j + 1].text.contains("Well, Peter"));
+                assert!(pairs
+                    .iter()
+                    .filter(|p| p
+                        .target
+                        .first()
+                        .is_some_and(|&t| t < j || numbered_note(&b.segments[t].text)))
+                    .all(|p| p.source.is_empty()));
+            } else {
+                let appendix = a
+                    .segments
+                    .iter()
+                    .position(|s| s.text.starts_with("Приложение"))
+                    .unwrap();
+                let notes = b
+                    .segments
+                    .iter()
+                    .position(|s| s.text.starts_with("VIITESELITYKSET"))
+                    .unwrap();
+                assert!(pairs.iter().all(|p| p.target.is_empty()
+                    || p.source.is_empty()
+                    || (p.source[0] < appendix && p.target[0] < notes)));
+            }
+        }
+    }
+
+    #[test]
+    fn notes_before_a_numbered_chapter_do_not_end_the_book() {
+        let mut r = request();
+        r.source[0].kind = BACK_MATTER;
+        r.source[1].kind = 1;
+        r.source[1].ordinal = Some(3);
+        assert_eq!(story_end(&r.source), 2);
+    }
+
+    #[test]
+    fn neighboring_opening_can_disprove_numbering() {
+        let left = Ranges::new(&[[1., 0.].repeat(7), [0., 1.].repeat(7)].concat(), 14, 2);
+        let right = Ranges::new(&[0., 1.].repeat(14), 14, 2);
+        assert_eq!(check_openings(&[(0, 0), (7, 7)], &left, &right), [(7, 7)]);
+    }
+
+    #[test]
+    fn translation_can_split_a_sentence_across_paragraphs() {
+        let mut r = request();
+        r.source.pop();
+        r.target[1].paragraph = 1;
+        let pairs = align(r, &[1., 1.], &[1., 0., 0., 1.], 2, |_| true).unwrap();
+        assert_eq!(pairs[0].target, [0, 1]);
+    }
 }
+
+#[cfg(test)]
+mod synthetic;

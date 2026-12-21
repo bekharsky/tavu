@@ -166,6 +166,28 @@ pub(super) fn ordinal(text: &str, explicit: bool) -> Option<i32> {
     if !explicit && (!context || tokens.len() != 2) {
         return None;
     }
+    if tokens.contains(&"luku") {
+        let finnish = [
+            "kuudes",
+            "seitsemas",
+            "kahdeksas",
+            "yhdeksas",
+            "kymmenes",
+            "yhdestoista",
+            "kahdestoista",
+            "kolmastoista",
+            "neljastoista",
+            "viidestoista",
+            "kuudestoista",
+            "seitsemastoista",
+            "kahdeksastoista",
+            "yhdeksastoista",
+            "kahdeskymmenes",
+        ];
+        if let Some(i) = finnish.iter().position(|word| tokens.contains(word)) {
+            return Some(i as i32 + 6);
+        }
+    }
     let words: &[&[&str]] = &[
         &[
             "first",

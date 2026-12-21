@@ -5,12 +5,12 @@ mod markup;
 mod package;
 mod quality;
 mod rendition;
+mod sentences;
 pub use package::{pack_epub, Package, PackageAsset, PackageChapter};
 use percent_encoding::percent_decode_str;
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use std::io::{Cursor, Read};
-use unicode_segmentation::UnicodeSegmentation;
 use wasm_bindgen::prelude::*;
 use zip::ZipArchive;
 
@@ -163,7 +163,7 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
             if text.is_empty() {
                 return;
             }
-            for sentence in text.split_sentence_bounds() {
+            for sentence in sentences::split(&text, &language) {
                 // Very long sentences are split at word boundaries for model context.
                 let mut chunk = String::new();
                 for word in sentence.split_whitespace() {
@@ -204,7 +204,9 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
                 in_contents = false;
                 title_area = text.trim().to_lowercase() == title.trim().to_lowercase();
             }
-            let kind = if in_contents {
+            let kind = if rendition::is_note(block) {
+                "note"
+            } else if in_contents {
                 "toc-entry"
             } else if title_area && !heading {
                 "front-matter"
@@ -253,7 +255,7 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
 // Four score rows suffice for steps of at most three source segments.
 #[allow(clippy::too_many_arguments)]
 fn align_grid(
-    n: usize,
+    centers: &[usize],
     m: usize,
     radius: usize,
     source_span: impl Fn(usize, usize) -> bool,
@@ -262,7 +264,7 @@ fn align_grid(
     mut tick: impl FnMut(usize) -> bool,
 ) -> Result<Vec<Pair>, String> {
     let width = (m + 1).min(2 * radius + 1);
-    let centers: Vec<usize> = (0..=n).map(|i| i * m / n).collect();
+    let n = centers.len() - 1;
     let offsets: Vec<usize> = centers.iter().map(|c| c.saturating_sub(radius)).collect();
     let mut scores = vec![f32::NEG_INFINITY; 4 * width];
     let mut trace = vec![u8::MAX; (n + 1) * width];
@@ -764,6 +766,9 @@ pub fn render_rich_with_editions(
         translated: Vec<String>,
         target: Vec<usize>,
     }
+    // A single translation may cover several original paragraphs. Slice each
+    // paragraph separately, then emit the connected pieces in one EPUB row.
+    let mut continues = vec![false; source.segments.len()];
     let mut groups: Vec<ReadingGroup> = Vec::new();
     let mut split_cache = None;
     let mut si = 0;
@@ -780,6 +785,11 @@ pub fn render_rich_with_editions(
                 return Err("Invalid translation alignment".into());
             }
             ti += 1;
+        }
+        for w in pair.source.windows(2) {
+            let (a, b) = (&source.segments[w[0]], &source.segments[w[1]]);
+            continues[w[0]] =
+                !pair.target.is_empty() && a.chapter == b.chapter && a.paragraph != b.paragraph;
         }
         // Keep all sentences of a source paragraph together with their translations.
         for indices in pair.source.chunk_by(|a, b| {
@@ -883,6 +893,10 @@ pub fn render_rich_with_editions(
     let mut chapter_groups = groups.iter().peekable();
     for (chapter, rich) in rendition.chapters.iter().enumerate() {
         let mut image_index = 0;
+        let mut markup = String::new();
+        let mut original_ids = Vec::new();
+        let mut translated_text = Vec::new();
+        let mut translated_ids = Vec::new();
         while chapter_groups.peek().is_some_and(|g| g.chapter == chapter) {
             let paragraph = chapter_groups.peek().unwrap().paragraph;
             let mut pieces = Vec::new();
@@ -893,7 +907,11 @@ pub fn render_rich_with_editions(
                 pieces.push(chapter_groups.next().unwrap());
             }
             while image_index < rich.images.len() && rich.images[image_index].0 <= paragraph {
-                bodies[chapter].push_str(&rich.images[image_index].1);
+                if original_ids.is_empty() {
+                    bodies[chapter].push_str(&rich.images[image_index].1);
+                } else {
+                    markup.push_str(&rich.images[image_index].1);
+                }
                 image_index += 1;
             }
             let html = rich
@@ -935,6 +953,43 @@ pub fn render_rich_with_editions(
                     .map(|(start, end)| index.render(start, end))
                     .collect::<Option<Vec<_>>>()
             })();
+            let mut emit = |html: &str, src: &[usize], text: &[String], dst: &[usize]| {
+                markup.push_str(html);
+                original_ids.extend_from_slice(src);
+                translated_text.extend_from_slice(text);
+                translated_ids.extend_from_slice(dst);
+                if src.last().is_some_and(|&i| continues[i]) {
+                    return;
+                }
+                let wrapped;
+                let original =
+                    if original_ids
+                        .first()
+                        .zip(original_ids.last())
+                        .is_some_and(|(&i, &j)| {
+                            source.segments[i].paragraph != source.segments[j].paragraph
+                        })
+                    {
+                        wrapped = format!("<div>{markup}</div>");
+                        &wrapped
+                    } else {
+                        &markup
+                    };
+                append_pair(
+                    &mut bodies[chapter],
+                    original,
+                    &translated_text,
+                    &language,
+                    &original_ids,
+                    &translated_ids,
+                    options.columns,
+                    options.equal_translation,
+                );
+                markup.clear();
+                original_ids.clear();
+                translated_text.clear();
+                translated_ids.clear();
+            };
             if let Some(slices) = slices {
                 let mut slices = slices.iter();
                 for piece in &pieces {
@@ -943,53 +998,25 @@ pub fn render_rich_with_editions(
                     } else {
                         slices.next().unwrap()
                     };
-                    append_pair(
-                        &mut bodies[chapter],
-                        original,
-                        &piece.translated,
-                        &language,
-                        &piece.source,
-                        &piece.target,
-                        options.columns,
-                        options.equal_translation,
-                    );
+                    emit(original, &piece.source, &piece.translated, &piece.target);
                 }
             } else {
-                // Preserve the complete source paragraph if its markup cannot
-                // be sliced safely. Keep unmatched translations separate.
-                let translated: Vec<_> = source_pieces
-                    .iter()
-                    .flat_map(|g| g.translated.iter().cloned())
-                    .collect();
-                let source_indices: Vec<_> = source_pieces
-                    .iter()
-                    .flat_map(|g| g.source.iter().copied())
-                    .collect();
-                let target_indices: Vec<_> = source_pieces
-                    .iter()
-                    .flat_map(|g| g.target.iter().copied())
-                    .collect();
-                append_pair(
-                    &mut bodies[chapter],
-                    html,
-                    &translated,
-                    &language,
-                    &source_indices,
-                    &target_indices,
-                    options.columns,
-                    options.equal_translation,
-                );
+                // Unsafe markup cannot be sliced. Keep the whole paragraph.
+                let mut merged = ReadingGroup {
+                    chapter,
+                    paragraph,
+                    source: vec![],
+                    translated: vec![],
+                    target: vec![],
+                };
+                for piece in source_pieces {
+                    merged.source.extend_from_slice(&piece.source);
+                    merged.translated.extend_from_slice(&piece.translated);
+                    merged.target.extend_from_slice(&piece.target);
+                }
+                emit(html, &merged.source, &merged.translated, &merged.target);
                 for gap in pieces.iter().filter(|g| g.source.is_empty()) {
-                    append_pair(
-                        &mut bodies[chapter],
-                        "",
-                        &gap.translated,
-                        &language,
-                        &[],
-                        &gap.target,
-                        options.columns,
-                        options.equal_translation,
-                    );
+                    emit("", &[], &gap.translated, &gap.target);
                 }
             }
         }
@@ -1377,6 +1404,57 @@ mod tests {
             .unwrap();
         assert!(!figure.ancestors().any(|n| n.has_tag_name("table")));
         assert!(css.contains("figure img{display:block;max-width:100%;height:auto;margin:0 auto}"));
+    }
+
+    #[test]
+    fn one_translation_spans_both_original_paragraphs() {
+        let input = pack_epub(&Package {
+            title: "Test".into(),
+            language: "en".into(),
+            author: None,
+            publisher: None,
+            translation_language: None,
+            identifier: "urn:uuid:123".into(),
+            modified: "2026-01-01T00:00:00Z".into(),
+            stylesheet: String::new(),
+            chapters: vec![PackageChapter {
+                title: "Story".into(),
+                include_in_navigation: true,
+                html: "<p>First <em>part.</em></p><p>Second part.</p>".into(),
+            }],
+            assets: vec![],
+            cover: None,
+        })
+        .unwrap();
+        let a = parse_book(&input).unwrap();
+        let mut b = a.clone();
+        b.segments.truncate(1);
+        b.segments[0].text = "Combined translation.".into();
+        for columns in [true, false] {
+            let out = render_rich_with_options(
+                &a,
+                &b,
+                &[Pair {
+                    source: vec![0, 1],
+                    target: vec![0],
+                }],
+                &input,
+                "urn:uuid:123",
+                "2026-01-01T00:00:00Z",
+                RenderOptions {
+                    columns,
+                    short_blocks: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            let mut zip = ZipArchive::new(Cursor::new(out.as_slice())).unwrap();
+            let html = read_entry(&mut zip, "OEBPS/text/chapter-1.xhtml").unwrap();
+            assert!(html.contains(r#"data-source="0,1" data-target="0""#));
+            assert_eq!(html.matches("Combined translation.").count(), 1);
+            assert!(html.contains("<em>part.</em>"));
+            assert_eq!(html.matches("Second part.").count(), 1);
+        }
     }
 
     #[test]

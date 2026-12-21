@@ -255,6 +255,24 @@ pub(crate) fn navigation_titles(
     titles
 }
 
+pub(crate) fn is_note(block: ElementRef<'_>) -> bool {
+    std::iter::once(*block)
+        .chain(block.ancestors())
+        .any(|node| {
+            node.value().as_element().is_some_and(|e| {
+                e.attrs().any(|(key, value)| {
+                    matches!(key, "epub:type" | "role" | "class")
+                        && value.split_ascii_whitespace().any(|token| {
+                            matches!(
+                                token,
+                                "footnote" | "endnote" | "doc-footnote" | "doc-endnote"
+                            )
+                        })
+                })
+            })
+        })
+}
+
 pub(crate) fn reading_blocks(parsed: &Html) -> Vec<ElementRef<'_>> {
     let gutenberg = parsed
         .select(&Selector::parse("#pg-header").unwrap())

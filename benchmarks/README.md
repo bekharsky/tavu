@@ -35,3 +35,45 @@ Set `TAVU_WEB_MODEL_DIR` to a local Transformers.js MiniLM directory with
 the same variable enables a CPU browser smoke test through `npm run smoke`.
 The smoke test streams local assets to the browser. The macOS MLX integration
 procedure is documented in the root README.
+
+## Local alignment review
+
+See [the work plan](../docs/alignment-plan.md) for the full review procedure.
+After rebuilding WASM, set `TAVU_WEB_MODEL_DIR` to a local q8 MiniLM directory
+and run the following from the repository root.
+
+```sh
+TAVU_AUDIT_DIR=target/baseline node scripts/alignment-audit.mjs fathers-and-sons captains-daughter the-gambler pride-and-prejudice
+node scripts/alignment-report.mjs target/baseline
+```
+
+Open `target/baseline/index.html` locally. To compare a later run, use a
+different output directory and pass the baseline directory as the second
+argument to the report command. Comparison requires identical segment texts
+and model inputs. The audit accepts `--all` for the whole library. Keep its
+JSON files and HTML private as they contain excerpts and complete book text.
+
+## Synthetic alignment tests
+
+The Rust tests in `crates/core/src/alignment/synthetic.rs` use fixed vectors
+to check chapter gaps, long prefaces, notes, paragraph splits and reordered
+passages. They check that both editions are consumed in order.
+
+Run `cargo test --workspace --locked` for the regular suite.
+The suite includes unnumbered stories after a long preface, repeated replies,
+quoted opening lines, noisy vectors and blocks of 200 notes in both directions.
+
+## Real-book stress tests
+
+Build WASM, set TAVU_WEB_MODEL_DIR as above, and run
+
+```sh
+TAVU_STRESS=1 TAVU_AUDIT_DIR=target/stress node scripts/alignment-audit.mjs the-gambler captains-daughter fathers-and-sons pride-and-prejudice
+```
+
+Each test reuses the original vectors. It inserts 200 marked notes, deletes 30
+segments, merges paragraph identifiers or removes headings from the translation.
+The audit counts previously matched source segments retaining the same target IDs.
+It excludes a window from 10 segments before the insertion point through 39 after
+it for local changes. For heading removal it excludes pairs touching deleted IDs.
+This measures stability. Use the independent text checks to assess correctness.

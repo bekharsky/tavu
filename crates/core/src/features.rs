@@ -31,27 +31,48 @@ fn normalize(row: &mut [f32]) {
 }
 
 pub(super) fn vectors(passages: &[Passage], semantic: &[f32], dim: usize, out: &mut [f32]) {
+    narrative_vectors(passages, semantic, dim, out, |_| true)
+}
+
+// Keep output indices stable while excluding notes from position and length statistics.
+pub(super) fn narrative_vectors(
+    passages: &[Passage],
+    semantic: &[f32],
+    dim: usize,
+    out: &mut [f32],
+    include: impl Fn(usize) -> bool,
+) {
     let mut chapters = HashMap::new();
     let mut lengths = Vec::with_capacity(passages.len());
-    for p in passages {
+    for (i, p) in passages.iter().enumerate() {
+        if !include(i) {
+            continue;
+        }
         let entry = chapters.entry(p.chapter).or_insert((0usize, 0usize));
         entry.0 += 1;
         lengths.push(p.text.graphemes(true).count().max(1));
     }
+    if lengths.is_empty() {
+        return;
+    }
     let mut sorted = lengths.clone();
     sorted.sort_unstable();
     let median = sorted[sorted.len() / 2] as f32;
+    let mut position_index = 0;
     for (i, (p, row)) in passages
         .iter()
         .zip(out.chunks_exact_mut(dim + WIDTH))
         .enumerate()
     {
+        if !include(i) {
+            continue;
+        }
         let (meaning, v) = row.split_at_mut(dim);
         meaning.copy_from_slice(&semantic[i * dim..(i + 1) * dim]);
         let (count, local) = chapters.get_mut(&p.chapter).unwrap();
         position(
             &mut v[..24],
-            i as f32 / (passages.len() - 1).max(1) as f32,
+            position_index as f32 / (lengths.len() - 1).max(1) as f32,
             0.35,
         );
         position(
@@ -62,9 +83,10 @@ pub(super) fn vectors(passages: &[Passage], semantic: &[f32], dim: usize, out: &
         *local += 1;
         position(
             &mut v[40..56],
-            (lengths[i] as f32 / median).ln_1p() / 1.8,
+            (lengths[position_index] as f32 / median).ln_1p() / 1.8,
             4.,
         );
+        position_index += 1;
         let n = p.text.chars().count().max(1) as f32;
         v[56] = p.text.matches(['.', '!', '?']).count() as f32 / n * 25.;
         v[57] = p.text.matches([',', ';', ':']).count() as f32 / n * 20.;

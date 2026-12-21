@@ -1,0 +1,98 @@
+{
+  "review": "Предварительная сверка по тексту. Требуется проверка двуязычным читателем.",
+  "fathers-and-sons-ru-en": [
+    {
+      "set": "development",
+      "source": "— Что, Петр, не видать еще?",
+      "target": "\"Well, Peter?"
+    },
+    {
+      "set": "development",
+      "source": "Барин вздохнул и присел",
+      "target": "The barin sighed"
+    },
+    {
+      "set": "development",
+      "target": "[1] Gentleman or squire."
+    },
+    {
+      "set": "validation",
+      "source": "Полчаса спустя Николай Петрович отправился",
+      "target": "Half an hour later Nikolai Petrovitch"
+    },
+    {
+      "set": "validation",
+      "source": "На следующий день, когда Одинцова явилась",
+      "target": "When Madame Odintsov entered the breakfast-room"
+    },
+    {
+      "set": "validation",
+      "source": "Прошло шесть месяцев.",
+      "target": "Since that time six months have passed"
+    }
+  ],
+  "fathers-and-sons-ru-fi": [
+    {
+      "set": "development",
+      "source": "В несколько минут лошади были заложены",
+      "target": "Muutamassa minutissa oli saatu hevoset valjaisin.",
+      "targetEnd": "Molemmat ajoneuvot läksivät liikkeelle.",
+      "targetCount": 5
+    },
+    {
+      "set": "development",
+      "source": "— Что, Петр, не видать еще?",
+      "target": "— No, Pjotr,"
+    },
+    {
+      "set": "development",
+      "source": "Усадьба, в которой жила Анна Сергеевна",
+      "target": "Anna Sergêjewnan moisio sijaitsi"
+    },
+    {
+      "set": "validation",
+      "source": "Несколько дней спустя состоялся бал",
+      "target": "Parin päivän perästä oli kuvernöörissä"
+    },
+    {
+      "set": "validation",
+      "source": "Прошло шесть месяцев.",
+      "target": "Kului puoli vuotta."
+    }
+  ],
+  "captains-daughter-ru-fi": [
+    {
+      "set": "development",
+      "source": "Отец мой Андрей Петрович Гринев",
+      "target": "Isäni, Andrei Petrovitsh Grinev"
+    },
+    {
+      "set": "development",
+      "source": "Я был уверен, что виною всему",
+      "target": "Minä olin vakuutettu, että syynä kaikkeen"
+    },
+    {
+      "set": "development",
+      "source": "Приложение Пропущенная глава"
+    },
+    {
+      "set": "development",
+      "target": "VIITESELITYKSET:"
+    },
+    {
+      "set": "validation",
+      "source": "Голова моя, головушка, Голова послуживая!",
+      "target": "Pääni, pääni, sinä poloinen"
+    },
+    {
+      "set": "validation",
+      "source": "Соединенный так нечаянно с милой девушкою",
+      "target": "Näin nyt olin yhdessä tuon armaan tytön kanssa"
+    },
+    {
+      "set": "validation",
+      "source": "С А. И. Швабриным",
+      "target": "Aleksei Ivanitsh Shvabrinia"
+    }
+  ]
+}
