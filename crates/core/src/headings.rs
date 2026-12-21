@@ -1,4 +1,4 @@
-use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
+use unicode_normalization::UnicodeNormalization;
 
 fn roman(s: &str) -> Option<i32> {
     if s.is_empty() || s.len() > 8 {
@@ -113,7 +113,8 @@ pub(super) fn ordinal(text: &str, explicit: bool) -> Option<i32> {
     let normalized: String = trimmed
         .to_lowercase()
         .nfd()
-        .filter(|c| !is_combining_mark(*c))
+        .filter(|c| !matches!(c, '\u{300}' | '\u{301}' | '\u{308}'))
+        .nfc()
         .collect();
     let tokens: Vec<_> = normalized
         .split(|c: char| !c.is_alphanumeric())
@@ -138,7 +139,7 @@ pub(super) fn ordinal(text: &str, explicit: bool) -> Option<i32> {
         "ночь",
     ];
     let context = tokens.iter().any(|t| terms.contains(t));
-    if !explicit && tokens.len() != 1 && !context {
+    if !explicit && (!context || tokens.len() != 2) {
         return None;
     }
     let words: &[&[&str]] = &[
@@ -264,6 +265,8 @@ mod tests {
             ("Глава вторая", 2),
             ("Chapitre première", 1),
             ("Kapitel IV", 4),
+            ("Глава второй", 2),
+            ("Часть третья", 3),
             ("Capítulo 12", 12),
             ("第十二章", 12),
             ("Chapter XIV", 14),
@@ -275,6 +278,8 @@ mod tests {
         for text in [
             "Toinen aamu rannalla",
             "One more day.",
+            "One night I woke.",
+            "Two!",
             "Chapter IIX",
             "Chapter mix",
         ] {

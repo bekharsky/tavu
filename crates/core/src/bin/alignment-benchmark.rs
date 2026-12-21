@@ -65,16 +65,17 @@ fn run() -> Result<(), String> {
     let base = path.parent().unwrap_or(Path::new("."));
     let source = parse_book(&fs::read(base.join(&fixture.source)).map_err(|e| e.to_string())?)?;
     let target = parse_book(&fs::read(base.join(&fixture.target)).map_err(|e| e.to_string())?)?;
-    if !source
-        .segments
-        .iter()
-        .any(|s| s.text.starts_with(&fixture.source_anchor))
-        || !target
-            .segments
-            .iter()
-            .any(|s| s.text.starts_with(&fixture.target_anchor))
+    let first = fixture.labels.first().ok_or("No labels")?;
+    let anchored = |book: &tavu_core::Book, indices: &[usize], anchor: &str| {
+        indices
+            .first()
+            .and_then(|&i| book.segments.get(i))
+            .is_some_and(|s| !anchor.is_empty() && s.text.starts_with(anchor))
+    };
+    if !anchored(&source, &first.source, &fixture.source_anchor)
+        || !anchored(&target, &first.target, &fixture.target_anchor)
     {
-        return Err("Fixture anchors no longer match the EPUBs".into());
+        return Err("Fixture anchors no longer match the labeled segment indices".into());
     }
     let mut expected = HashSet::new();
     let mut labeled = HashSet::new();
