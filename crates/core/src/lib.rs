@@ -2,6 +2,7 @@ mod alignment;
 mod features;
 mod markup;
 mod package;
+mod quality;
 mod rendition;
 pub use package::{pack_epub, Package, PackageAsset, PackageChapter};
 use percent_encoding::percent_decode_str;
@@ -470,6 +471,28 @@ pub fn align(
         serde_wasm_bindgen::from_value(target).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let pairs = align_books(&source, &target, sv, tv, dim).map_err(js_error)?;
     serde_wasm_bindgen::to_value(&pairs).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn quality_report(
+    source: JsValue,
+    target: JsValue,
+    pairs: JsValue,
+    sv: &[f32],
+    tv: &[f32],
+    dim: usize,
+) -> Result<JsValue, JsValue> {
+    let source: Book =
+        serde_wasm_bindgen::from_value(source).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let target: Book =
+        serde_wasm_bindgen::from_value(target).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let pairs: Vec<Pair> =
+        serde_wasm_bindgen::from_value(pairs).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let left = alignment::prepare_vectors(&source, sv, dim).map_err(js_error)?;
+    let right = alignment::prepare_vectors(&target, tv, dim).map_err(js_error)?;
+    let report =
+        quality::report(&pairs, &left, &right, dim + features::WIDTH, false).map_err(js_error)?;
+    serde_wasm_bindgen::to_value(&report).map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
 #[wasm_bindgen]

@@ -140,6 +140,9 @@ function handle(message: WorkerResponse) {
   } else {
     output = new Blob([message.bytes], { type: "application/epub+zip" });
     outputName = `${message.title.replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "Book"} - Parallel.epub`;
+    const warning = el("quality-warning");
+    warning.textContent = message.quality.warnings.join(" ");
+    warning.hidden = message.quality.warnings.length === 0;
     result.hidden = false;
     stop();
     void openReader(message.bytes, message.reading);

@@ -59,6 +59,44 @@ fn metadata(book: &crate::Book) -> Vec<Segment> {
         .collect()
 }
 
+fn prepare_vectors_with_metadata(
+    book: &crate::Book,
+    segments: &[Segment],
+    semantic: &[f32],
+    dim: usize,
+) -> Result<Vec<f32>, String> {
+    use crate::features::{vectors, Passage, WIDTH};
+    if dim == 0
+        || dim > 2048
+        || book.segments.is_empty()
+        || book.segments.len().checked_mul(dim) != Some(semantic.len())
+        || semantic.iter().any(|v| !v.is_finite())
+    {
+        return Err("Invalid embedding dimensions".into());
+    }
+    let passages: Vec<_> = segments
+        .iter()
+        .zip(&book.segments)
+        .map(|(seg, raw)| Passage {
+            text: raw.text.as_str().into(),
+            chapter: seg.chapter,
+            heading: seg.kind == 1,
+            ordinal: seg.ordinal,
+        })
+        .collect();
+    let mut output = vec![0.; passages.len() * (dim + WIDTH)];
+    vectors(&passages, semantic, dim, &mut output);
+    Ok(output)
+}
+
+pub(super) fn prepare_vectors(
+    book: &crate::Book,
+    semantic: &[f32],
+    dim: usize,
+) -> Result<Vec<f32>, String> {
+    prepare_vectors_with_metadata(book, &metadata(book), semantic, dim)
+}
+
 pub(super) fn align_editions(
     source: &crate::Book,
     target: &crate::Book,
@@ -66,25 +104,13 @@ pub(super) fn align_editions(
     tv: &[f32],
     dim: usize,
 ) -> Result<Vec<Pair>, String> {
-    use crate::features::{vectors, Passage, WIDTH};
-    let prepare = |book: &crate::Book, semantic: &[f32]| {
-        let segments = metadata(book);
-        let passages: Vec<_> = segments
-            .iter()
-            .zip(&book.segments)
-            .map(|(seg, raw)| Passage {
-                text: raw.text.as_str().into(),
-                chapter: seg.chapter,
-                heading: seg.kind == 1,
-                ordinal: seg.ordinal,
-            })
-            .collect();
-        let mut output = vec![0.; passages.len() * (dim + WIDTH)];
-        vectors(&passages, semantic, dim, &mut output);
-        (segments, output)
-    };
-    let (source, left) = prepare(source, sv);
-    let (target, right) = prepare(target, tv);
+    use crate::features::WIDTH;
+    let source_book = source;
+    let target_book = target;
+    let source = metadata(source);
+    let target = metadata(target);
+    let left = prepare_vectors_with_metadata(source_book, &source, sv, dim)?;
+    let right = prepare_vectors_with_metadata(target_book, &target, tv, dim)?;
     align(
         Request {
             source,

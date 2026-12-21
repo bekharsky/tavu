@@ -49,6 +49,7 @@ struct WorkshopView: View {
     @Bindable var model: WorkshopModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingSettings = false
+    @State private var showingWarning = false
     @State private var useLibrary = false
     @State private var exampleSelection = ExampleLibrarySelection()
     @State private var showingKeyboardFocus = false
@@ -244,6 +245,17 @@ struct WorkshopView: View {
                         .textSelection(.enabled)
                         .lineLimit(2)
                         .help(error)
+                }
+                if let warning = model.warning {
+                    Button { showingWarning = true } label: {
+                        Label("Alignment warning", systemImage: "exclamationmark.triangle")
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.orange)
+                    .font(.system(size: 12))
+                    .alert("Alignment warning", isPresented: $showingWarning) {
+                        Button("OK", role: .cancel) { }
+                    } message: { Text(warning) }
                 }
                 Spacer(minLength: 0)
 

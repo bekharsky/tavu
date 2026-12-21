@@ -179,7 +179,7 @@ struct NativeBilingualConverter {
             structural: structuralAlignment,
             progress: { fraction in progress(0.82 + fraction * 0.06, "Aligning books…") }
         )
-        let report = qualityReport(
+        let report = try qualityReport(
             beads: rawBeads,
             sourceVectors: sourceVectors,
             translationVectors: translationVectors,
@@ -392,53 +392,43 @@ struct NativeBilingualConverter {
     }
 
     private func qualityReport(
-        beads: [Bead],
-        sourceVectors: [[Float]],
-        translationVectors: [[Float]],
-        sourceCount: Int,
-        translationCount: Int,
-        structuralAlignment: Bool,
-        initialWarnings: [String]
-    ) -> BilingualQualityReport {
-        let matchedSource = Set(beads.filter { !$0.target.isEmpty }.flatMap(\.source)).count
-        let matchedTranslation = Set(beads.filter { !$0.source.isEmpty }.flatMap(\.target)).count
-        let sourceCoverage = Double(matchedSource) / Double(max(1, sourceCount))
-        let translationCoverage = Double(matchedTranslation) / Double(max(1, translationCount))
-        let similarities = beads.compactMap { bead -> Float? in
-            guard !bead.source.isEmpty, !bead.target.isEmpty else { return nil }
-            return cosine(
-                average(bead.source.map { sourceVectors[$0] }),
-                average(bead.target.map { translationVectors[$0] })
-            )
+        beads: [Bead], sourceVectors: [[Float]], translationVectors: [[Float]],
+        sourceCount: Int, translationCount: Int, structuralAlignment: Bool, initialWarnings: [String]
+    ) throws -> BilingualQualityReport {
+        struct Report: Decodable {
+            let sourceCoverage: Double
+            let targetCoverage: Double
+            let meanSimilarity: Double?
+            let lowSimilarityFraction: Double?
+            let warnings: [String]
         }
-        let meanSimilarity = similarities.isEmpty
-            ? nil
-            : Double(similarities.reduce(0, +) / Float(similarities.count))
-        let lowSimilarityFraction = similarities.isEmpty
-            ? nil
-            : Double(similarities.filter { $0 < 0.18 }.count) / Double(similarities.count)
+        guard sourceVectors.count == sourceCount, translationVectors.count == translationCount,
+              let dimension = sourceVectors.first?.count, dimension > 0 else {
+            throw BilingualConversionError.incompatibleEditions("Invalid quality input.")
+        }
+        let json = try JSONEncoder().encode(beads.map { RustAlignedPair(source: $0.source, target: $0.target) })
+        let left = sourceVectors.flatMap { $0 }
+        let right = translationVectors.flatMap { $0 }
+        var length = 0
+        let data: Data? = json.withUnsafeBytes { bytes in
+            left.withUnsafeBufferPointer { a in
+                right.withUnsafeBufferPointer { b in
+                    guard let result = tavuQualityReport(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count,
+                        a.baseAddress, a.count, b.baseAddress, b.count, dimension, structuralAlignment ? 1 : 0, &length)
+                    else { return nil }
+                    defer { tavuCoreFreeAlignment(result, length) }
+                    return Data(bytes: result, count: length)
+                }
+            }
+        }
+        guard let data else { throw BilingualConversionError.incompatibleEditions("Unable to assess alignment.") }
+        let report = try JSONDecoder().decode(Report.self, from: data)
         var warnings = initialWarnings
-        if sourceCoverage < 0.82 || translationCoverage < 0.82 {
-            warnings.append("A significant part of one edition could not be matched confidently.")
-        }
-        if !structuralAlignment, let meanSimilarity, meanSimilarity < 0.28 {
-            warnings.append("The semantic similarity between the editions is unusually low.")
-        }
-        if !structuralAlignment, let lowSimilarityFraction, lowSimilarityFraction > 0.3 {
-            warnings.append("Many aligned passages have low semantic confidence.")
-        }
-        var uniqueWarnings: [String] = []
-        for warning in warnings where !uniqueWarnings.contains(warning) {
-            uniqueWarnings.append(warning)
-        }
-        return .init(
-            mode: structuralAlignment ? .structuralFallback : .semantic,
-            sourceCoverage: sourceCoverage,
-            translationCoverage: translationCoverage,
-            meanSimilarity: meanSimilarity,
-            lowSimilarityFraction: lowSimilarityFraction,
-            warnings: uniqueWarnings
-        )
+        for warning in report.warnings where !warnings.contains(warning) { warnings.append(warning) }
+        return .init(mode: structuralAlignment ? .structuralFallback : .semantic,
+                     sourceCoverage: report.sourceCoverage, translationCoverage: report.targetCoverage,
+                     meanSimilarity: report.meanSimilarity, lowSimilarityFraction: report.lowSimilarityFraction,
+                     warnings: warnings)
     }
 
     private func groupBySourceParagraph(_ beads: [Bead], source: [Segment], target: [Segment]) -> [Bead] {
@@ -741,19 +731,7 @@ struct NativeBilingualConverter {
         return stride(from: 0, to: output.count, by: width).map { Array(output[$0..<($0 + width)]) }
     }
 
-    private func average(_ vectors: [[Float]]) -> [Float] {
-        guard let first = vectors.first else { return [] }
-        var result = Array(repeating: Float(0), count: first.count)
-        for vector in vectors { for index in result.indices { result[index] += vector[index] } }
-        return result.map { $0 / Float(vectors.count) }
-    }
 
-    private func cosine(_ lhs: [Float], _ rhs: [Float]) -> Float {
-        guard lhs.count == rhs.count, !lhs.isEmpty else { return -1 }
-        var dot: Float = 0, left: Float = 0, right: Float = 0
-        for index in lhs.indices { dot += lhs[index] * rhs[index]; left += lhs[index] * lhs[index]; right += rhs[index] * rhs[index] }
-        return dot / max(sqrt(left * right), 0.000_001)
-    }
 }
 
 @_silgen_name("tavu_features")
@@ -774,7 +752,7 @@ private struct RustAlignmentRequest: Encodable {
     let structural: Bool
 }
 
-private struct RustAlignedPair: Decodable {
+private struct RustAlignedPair: Codable {
     let source: [Int]
     let target: [Int]
 }
@@ -796,6 +774,11 @@ private func tavuCoreAlign(_ json: UnsafePointer<UInt8>?, _ jsonLength: Int,
                            _ target: UnsafePointer<Float>?, _ targetLength: Int, _ dimension: Int,
                            _ progress: @convention(c) (UnsafeMutableRawPointer?, Double) -> UInt8,
                            _ context: UnsafeMutableRawPointer?, _ outputLength: UnsafeMutablePointer<Int>) -> UnsafeMutablePointer<UInt8>?
+@_silgen_name("tavu_quality_report")
+private func tavuQualityReport(_ json: UnsafePointer<UInt8>?, _ jsonLength: Int,
+    _ source: UnsafePointer<Float>?, _ sourceLength: Int,
+    _ target: UnsafePointer<Float>?, _ targetLength: Int, _ dimension: Int,
+    _ structural: UInt8, _ outputLength: UnsafeMutablePointer<Int>) -> UnsafeMutablePointer<UInt8>?
 @_silgen_name("tavu_core_free")
 private func tavuCoreFreeAlignment(_ pointer: UnsafeMutablePointer<UInt8>, _ length: Int)
 

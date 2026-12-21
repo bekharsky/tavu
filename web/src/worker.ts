@@ -1,5 +1,5 @@
-import init, { parse_epub, align, render_with_options } from "../pkg/tavu_core.js";
-import type { Book, Pair, WorkerRequest, WorkerResponse } from "./types";
+import init, { parse_epub, align, quality_report, render_with_options } from "../pkg/tavu_core.js";
+import type { Book, Pair, QualityReport, WorkerRequest, WorkerResponse } from "./types";
 
 const MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const REVISION = "2c4055b12046f11709e9df2c122e59ffbdc2f900";
@@ -85,6 +85,7 @@ async function run(request: WorkerRequest) {
   }
   progress("Matching passages", "Aligning the two editions", 0.84);
   const pairs = align(source, target, sv, tv, 384) as Pair[];
+  const quality = quality_report(source, target, pairs, sv, tv, 384) as QualityReport;
   progress("Building EPUB", "Preparing your download", 0.95);
   const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   const bytes = render_with_options(source, target, pairs, new Uint8Array(request.source), new Uint8Array(request.target), `urn:uuid:${crypto.randomUUID()}`, modified, {
@@ -93,7 +94,7 @@ async function run(request: WorkerRequest) {
   });
   const buffer = new Uint8Array(bytes).buffer;
 
-  send({ type: "done", bytes: buffer, title: source.title, pairs: pairs.length,
+  send({ type: "done", bytes: buffer, title: source.title, pairs: pairs.length, quality,
     gaps: pairs.filter(p => !p.source.length || !p.target.length).length,
     reading: { source: source.segments, target: target.segments, pairs } }, [buffer]);
 }
