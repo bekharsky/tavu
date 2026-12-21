@@ -121,13 +121,19 @@ function stop() {
   status.hidden = true;
   refresh();
 }
+function discardWorker() {
+  worker?.terminate();
+  worker = undefined;
+}
 function handle(message: WorkerResponse) {
+  if (!running || message.runId !== runId) return;
   if (message.type === "progress") {
     el("stage").textContent = message.stage;
     el("detail").textContent = message.detail;
     if (message.value === undefined) progress.removeAttribute("value");
     else progress.value = message.value;
   } else if (message.type === "error") {
+    discardWorker();
     error.textContent = message.message;
     error.hidden = false;
     stop();
@@ -153,19 +159,23 @@ create.addEventListener("click", async () => {
     if (!running || currentRun !== runId) return;
     if (!worker) {
       worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = (e: MessageEvent<WorkerResponse>) => handle(e.data);
-      worker.onerror = e => {
-        error.textContent = e.message || "The processing worker stopped.";
-        error.hidden = false; worker?.terminate(); worker = undefined; stop();
+      const instance = worker;
+      instance.onmessage = (e: MessageEvent<WorkerResponse>) => { if (worker === instance) handle(e.data); };
+      const failed = (message: string) => {
+        if (worker !== instance || !running) return;
+        error.textContent = message;
+        error.hidden = false; discardWorker(); stop();
       };
+      instance.onerror = e => failed(e.message || "The processing worker stopped.");
+      instance.onmessageerror = () => failed("The processing worker returned an unreadable message.");
     }
-    worker.postMessage({ type: "run", source, target, options: bookOptions() }, [source, target]);
+    worker.postMessage({ type: "run", runId: currentRun, source, target, options: bookOptions() }, [source, target]);
   } catch (e) {
     if (currentRun !== runId) return;
     error.textContent = String(e); error.hidden = false; stop();
   }
 });
-el("cancel").addEventListener("click", () => { runId++; worker?.terminate(); worker = undefined; stop(); });
+el("cancel").addEventListener("click", () => { runId++; discardWorker(); stop(); });
 download.addEventListener("click", () => {
   if (!output) return;
   const url = URL.createObjectURL(output);

@@ -3,7 +3,11 @@ import type { Book, Pair, WorkerRequest, WorkerResponse } from "./types";
 
 const MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const REVISION = "2c4055b12046f11709e9df2c122e59ffbdc2f900";
-const send = (message: WorkerResponse, transfer: Transferable[] = []) => self.postMessage(message, { transfer });
+type ResponseBody = WorkerResponse extends infer R ? R extends { runId: number } ? Omit<R, "runId"> : never : never;
+let activeRunId: number | undefined;
+const send = (message: ResponseBody, transfer: Transferable[] = []) => {
+  if (activeRunId !== undefined) self.postMessage({ ...message, runId: activeRunId }, { transfer });
+};
 const progress = (stage: string, detail: string, value?: number) =>
   send({ type: "progress", stage, detail, ...(value === undefined ? {} : { value }) });
 
@@ -95,6 +99,12 @@ async function run(request: WorkerRequest) {
 }
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
-  if (event.data.type !== "run") return;
-  run(event.data).catch(error => send({ type: "error", message: error instanceof Error ? error.message : String(error) }));
+  if (event.data.type !== "run" || activeRunId !== undefined) return;
+  activeRunId = event.data.runId;
+  run(event.data).catch(error => {
+    initialized = undefined;
+    extractor = undefined;
+    backend = "wasm";
+    send({ type: "error", message: error instanceof Error ? error.message : String(error) });
+  }).finally(() => { activeRunId = undefined; });
 };

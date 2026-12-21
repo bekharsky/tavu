@@ -7,8 +7,8 @@ export interface BookOptions {
   layout: "sequential" | "columns";
   translation: "subtle" | "equal";
 }
-export type WorkerRequest = { type: "run"; source: ArrayBuffer; target: ArrayBuffer; options: BookOptions };
-export type WorkerResponse =
+export type WorkerRequest = { type: "run"; runId: number; source: ArrayBuffer; target: ArrayBuffer; options: BookOptions };
+export type WorkerResponse = { runId: number } & (
   | { type: "progress"; stage: string; detail: string; value?: number }
   | { type: "done"; bytes: ArrayBuffer; title: string; pairs: number; gaps: number; reading: { source: Segment[]; target: Segment[]; pairs: Pair[] } }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string });
