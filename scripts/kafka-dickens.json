@@ -1,0 +1,196 @@
+[
+  {
+    "id": "the-metamorphosis",
+    "title": "The Metamorphosis",
+    "author": "Franz Kafka",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "kind": "pgchap",
+        "language": "de",
+        "title": "Die Verwandlung",
+        "number": 22367,
+        "pattern": "[IVX]+\\.",
+        "minimum": 3,
+        "source": "https://www.gutenberg.org/ebooks/22367",
+        "rights": "Original work in the public domain. Project Gutenberg source edition.",
+        "stop": "^(ENDE|NACHWORT|THE FULL PROJECT GUTENBERG)"
+      },
+      {
+        "kind": "htmlsections",
+        "language": "en",
+        "title": "The Metamorphosis",
+        "cache": "kafka-johnston.html",
+        "pattern": "[IVX]+\\.",
+        "minimum": 3,
+        "source": "https://www.kafka.org/translations/english/the-metamorphosis-transl-ian-johnston/",
+        "rights": "Translation by Ian Johnston, released into the public domain in October 2003. Source acknowledged: The Kafka Project."
+      }
+    ]
+  },
+  {
+    "id": "the-trial",
+    "title": "The Trial",
+    "author": "Franz Kafka",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "kind": "pgchap",
+        "language": "de",
+        "title": "Der Prozess",
+        "number": 69327,
+        "pattern": "[A-ZÄÖÜ]+ KAPITEL",
+        "minimum": 10,
+        "source": "https://www.gutenberg.org/ebooks/69327",
+        "rights": "Original work in the public domain. Project Gutenberg source edition.",
+        "stop": "^(NACHWORT|THE FULL PROJECT GUTENBERG)"
+      },
+      {
+        "kind": "wolnexml",
+        "language": "pl",
+        "title": "Proces",
+        "slug": "kafka-proces",
+        "minimum": 10,
+        "source": "https://wolnelektury.pl/katalog/lektura/kafka-proces/",
+        "rights": "Translation by Katarzyna Łakomik, Fundacja Wolne Lektury, 2026. Free Art License 1.3 https://artlibre.org/licence/lal/en/ . Text reformatted and editorial notes and afterword omitted."
+      }
+    ]
+  },
+  {
+    "id": "the-castle",
+    "catalog": false,
+    "title": "The Castle",
+    "author": "Franz Kafka",
+    "originalLanguage": "de",
+    "editions": [
+      {
+        "kind": "wiki",
+        "language": "de",
+        "title": "Das Schloß",
+        "page": "Das Schloß",
+        "pattern": "^c\\d+_Das_Schloss_Das_.*_Kapitel\\.xhtml$",
+        "minimum": 18,
+        "source": "https://de.wikisource.org/wiki/Das_Schloß",
+        "rights": "Kafka, 1926 first edition. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/; editorial material omitted."
+      }
+    ]
+  },
+  {
+    "id": "a-christmas-carol",
+    "title": "A Christmas Carol",
+    "author": "Charles Dickens",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "kind": "pgchap",
+        "language": "en",
+        "title": "A Christmas Carol",
+        "number": 46,
+        "pattern": "STAVE (ONE|TWO|THREE|FOUR|FIVE)\\.",
+        "minimum": 5,
+        "source": "https://www.gutenberg.org/ebooks/46",
+        "rights": "Original work in the public domain. Project Gutenberg source edition."
+      },
+      {
+        "kind": "pgchap",
+        "language": "de",
+        "title": "Der Weihnachtsabend",
+        "number": 22465,
+        "pattern": "(Erstes|Zweites|Drittes|Viertes|Fünftes) Kapitel\\..*",
+        "minimum": 5,
+        "source": "https://www.gutenberg.org/ebooks/22465",
+        "rights": "Julius Seybt (d. 1871), historical translation. Project Gutenberg source edition."
+      },
+      {
+        "kind": "pgchap",
+        "language": "fi",
+        "title": "Joulun-aatto",
+        "number": 24026,
+        "pattern": "[IVX]+\\.",
+        "minimum": 5,
+        "source": "https://www.gutenberg.org/ebooks/24026",
+        "rights": "Waldemar Churberg (1848–1924), 1878 translation. Project Gutenberg lists public domain in the USA."
+      },
+      {
+        "kind": "pgchap",
+        "language": "fr",
+        "title": "Cantique de Noël",
+        "number": 16021,
+        "pattern": "(Premier|Deuxième|Troisième|Quatrième|Cinquième) couplet",
+        "minimum": 5,
+        "source": "https://www.gutenberg.org/ebooks/16021",
+        "rights": "Project Gutenberg lists public domain in the USA. Translator not identified in the source."
+      },
+      {
+        "kind": "wiki",
+        "language": "it",
+        "title": "Cantico di Natale",
+        "page": "Cantico di Natale",
+        "pattern": "^c[1-5]_Cantico_di_Natale_Strofa_.*\\.xhtml$",
+        "minimum": 5,
+        "source": "https://it.wikisource.org/wiki/Cantico_di_Natale",
+        "rights": "Federigo Verdinois (1844–1927), 1888 translation. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      {
+        "kind": "wiki",
+        "language": "pl",
+        "title": "Wigilja Bożego Narodzenia",
+        "page": "Wigilja Bożego Narodzenia (Dickens, 1909)",
+        "pattern": "^c[1-6]_.*\\.xhtml$",
+        "minimum": 6,
+        "source": "https://pl.wikisource.org/wiki/Wigilja_Bożego_Narodzenia_(Dickens,_1909)",
+        "rights": "Cecylia Niewiadomska (1855–1925), 1909 translation. Wikisource identifies the text as public domain.",
+        "merge_first": true,
+        "chapters": 5
+      },
+      {
+        "kind": "wikiwhole",
+        "language": "ru",
+        "title": "Рождественская песнь в прозе",
+        "page": "Рождественская песнь в прозе (Диккенс; Резенер)",
+        "pattern": "^Глава [IVX]+\\.",
+        "minimum": 5,
+        "source": "https://ru.wikisource.org/wiki/Рождественская_песнь_в_прозе_(Диккенс;_Резенер)",
+        "rights": "Фёдор Резенер, 1902 edition of the 1875 translation. Pre-reform spelling. Wikisource identifies the text as public domain."
+      }
+    ]
+  },
+  {
+    "id": "great-expectations",
+    "title": "Great Expectations",
+    "author": "Charles Dickens",
+    "originalLanguage": "en",
+    "editions": [
+      {
+        "kind": "pgchap",
+        "language": "en",
+        "title": "Great Expectations",
+        "number": 1400,
+        "pattern": "Chapter [IVXLCDM]+\\.",
+        "minimum": 59,
+        "source": "https://www.gutenberg.org/ebooks/1400",
+        "rights": "Original work in the public domain. Project Gutenberg source edition."
+      },
+      {
+        "kind": "wiki",
+        "language": "fr",
+        "title": "Les Grandes Espérances",
+        "page": "Les Grandes Espérances",
+        "pattern": "^c\\d+_Les_Grandes_Esperances_(I|II)_\\d+\\.xhtml$",
+        "minimum": 59,
+        "source": "https://fr.wikisource.org/wiki/Les_Grandes_Esp%C3%A9rances",
+        "rights": "Charles Bernard-Derosne, 1896 edition. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/; editorial material omitted."
+      },
+      {
+        "kind": "wikiwhole",
+        "language": "ru",
+        "title": "Большие надежды",
+        "page": "Большие надежды (Диккенс; Волошинова)/ПСС 1909 (ДО)",
+        "pattern": "^Глава ",
+        "minimum": 59,
+        "source": "https://ru.wikisource.org/wiki/Большие_надежды_(Диккенс;_Волошинова)/ПСС_1909_(ДО)",
+        "rights": "М. П. Волошинова and an unidentified co-translator, 1909 edition. Pre-reform spelling. Wikisource identifies the text as public domain."
+      }
+    ]
+  }
+]

@@ -1,0 +1,380 @@
+[
+  {
+    "kind": "wiki",
+    "language": "fr",
+    "work": "captains-daughter",
+    "title": "La Fille du capitaine",
+    "page": "La Fille du capitaine",
+    "pattern": "^c\\d+_.*capitaine_[IVX]+\\.xhtml$",
+    "minimum": 14,
+    "source": "https://fr.wikisource.org/wiki/La_Fille_du_capitaine",
+    "rights": "Louis Viardot (1800–1883), 1901 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "fr",
+    "work": "inspector-general",
+    "title": "L’Inspecteur général",
+    "page": "L’Inspecteur général (Le Révizor)",
+    "pattern": "^c\\d+_.*_Revizor__\\d+\\.xhtml$",
+    "minimum": 5,
+    "source": "https://fr.wikisource.org/wiki/L’Inspecteur_général_(Le_Révizor)",
+    "rights": "Prosper Mérimée (1803–1870), 1892 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "fr",
+    "work": "white-nights",
+    "title": "Les Nuits blanches",
+    "page": "Le Joueur, Les Nuits blanches/Les Nuits blanches",
+    "pattern": "^c0_.*\\.xhtml$",
+    "minimum": 1,
+    "source": "https://fr.wikisource.org/wiki/Le_Joueur,_Les_Nuits_blanches/Les_Nuits_blanches",
+    "rights": "Ely Halpérine-Kaminsky (1858–1936), 1925 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/",
+    "start_text": "La nuit était merveilleuse"
+  },
+  {
+    "kind": "wiki",
+    "language": "fr",
+    "work": "the-gambler",
+    "title": "Le Joueur",
+    "page": "Le Joueur (Dostoïevski)",
+    "pattern": "^c(?:[1-9]|1\\d)_.*Dostoievski__?[IVX]+\\.xhtml$",
+    "minimum": 16,
+    "source": "https://fr.wikisource.org/wiki/Le_Joueur_(Dostoïevski)",
+    "rights": "Ely Halpérine-Kaminsky (1858–1936), 1925 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/",
+    "supplements": [
+      {
+        "page": "Le Joueur (Dostoïevski)/XI",
+        "cache": "fr-gambler-XI.epub",
+        "position": 10,
+        "title": "XI"
+      }
+    ]
+  },
+  {
+    "kind": "wiki",
+    "language": "fr",
+    "work": "treasure-island",
+    "title": "L’Île au trésor",
+    "page": "L’Île au trésor (trad. Laurie)",
+    "pattern": "^c\\d+_.*Chapitre_\\d+\\.xhtml$",
+    "minimum": 34,
+    "source": "https://fr.wikisource.org/wiki/L’Île_au_trésor_(trad._Laurie)",
+    "rights": "André Laurie (Paschal Grousset, 1844–1909), historical translation; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "it",
+    "work": "treasure-island",
+    "title": "L’isola del tesoro",
+    "page": "L’isola del tesoro",
+    "pattern": "^c\\d+_.*_Parte_[IVX]+_[IVX]+\\.xhtml$",
+    "minimum": 34,
+    "source": "https://it.wikisource.org/wiki/L’isola_del_tesoro",
+    "rights": "Angiolo Silvio Novaro (1866–1938), 1932 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "it",
+    "work": "journey-to-the-center",
+    "title": "Viaggio al centro della Terra",
+    "page": "Viaggio al centro della Terra",
+    "pattern": "^c\\d+_.*Terra_[IVXLCDM]+\\.xhtml$",
+    "minimum": 45,
+    "source": "https://it.wikisource.org/wiki/Viaggio_al_centro_della_Terra",
+    "rights": "Uncredited translator from French, 1874 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "it",
+    "work": "alice-in-wonderland",
+    "title": "Le avventure d’Alice nel paese delle meraviglie",
+    "page": "Le avventure d'Alice nel paese delle meraviglie",
+    "pattern": "^c\\d+_.*meraviglie_[IVX]+\\.xhtml$",
+    "minimum": 12,
+    "source": "https://it.wikisource.org/wiki/Le_avventure_d%27Alice_nel_paese_delle_meraviglie",
+    "rights": "Teodorico Pietrocòla-Rossetti (1825–1883), 1872 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "it",
+    "work": "around-the-world",
+    "title": "Il giro del mondo in ottanta giorni",
+    "page": "Il giro del mondo in ottanta giorni",
+    "pattern": "^c\\d+_.*Capitolo_[IVXLCDM]+\\.xhtml$",
+    "minimum": 37,
+    "source": "https://it.wikisource.org/wiki/Il_giro_del_mondo_in_ottanta_giorni",
+    "rights": "Uncredited translator, 1873 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "pl",
+    "work": "dead-souls",
+    "title": "Martwe dusze",
+    "page": "Martwe dusze",
+    "pattern": "^c\\d+_.*Rozdzial_[IVX]+\\.xhtml$",
+    "minimum": 11,
+    "source": "https://pl.wikisource.org/wiki/Martwe_dusze",
+    "rights": "Zygmunt Kierdej-Wielhorski (1840–1881), 1876 edition, volume one; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "pl",
+    "work": "a-scandal-in-bohemia",
+    "title": "Skandal w księstwie O***",
+    "page": "Skandal w księstwie O***",
+    "pattern": "^c0_.*\\.xhtml$",
+    "minimum": 1,
+    "source": "https://pl.wikisource.org/wiki/Skandal_w_księstwie_O***",
+    "rights": "Uncredited translator, 1907 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/",
+    "start_text": "Niedawno ożeniłem się"
+  },
+  {
+    "kind": "wiki",
+    "language": "pl",
+    "work": "journey-to-the-center",
+    "title": "Podróż do środka Ziemi",
+    "page": "Podróż do środka Ziemi (1874)",
+    "pattern": "^c\\d+_.*_([IVXLCDM]+)\\.xhtml$",
+    "minimum": 43,
+    "source": "https://pl.wikisource.org/wiki/Podróż_do_środka_Ziemi_(1874)",
+    "rights": "Uncredited translator, 1874 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "pl",
+    "work": "five-weeks",
+    "title": "Pięciotygodniowa podróż balonem nad Afryką",
+    "page": "Pięciotygodniowa podróż balonem nad Afryką",
+    "pattern": "^c\\d+_.*_([IVXLCDM]+)\\.xhtml$",
+    "minimum": 5,
+    "source": "https://pl.wikisource.org/wiki/Pięciotygodniowa_podróż_balonem_nad_Afryką",
+    "rights": "Uncredited translator, 1873 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "pl",
+    "work": "twenty-thousand-leagues",
+    "title": "Dwadzieścia tysięcy mil podmorskiej żeglugi",
+    "page": "Dwadzieścia tysięcy mil podmorskiej żeglugi (1897)",
+    "pattern": "^c\\d+_.*__([IVXLCDM]+)\\.xhtml$",
+    "minimum": 46,
+    "source": "https://pl.wikisource.org/wiki/Dwadzieścia_tysięcy_mil_podmorskiej_żeglugi_(1897)",
+    "rights": "Uncredited translator, 1897 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wolne",
+    "language": "pl",
+    "work": "treasure-island",
+    "slug": "wyspa-skarbow",
+    "title": "Wyspa skarbów",
+    "source": "https://wolnelektury.pl/katalog/lektura/wyspa-skarbow/",
+    "rights": "Józef Birkenmajer (1897–1939); source: Wolne Lektury. Literary text only."
+  },
+  {
+    "kind": "wolne",
+    "language": "pl",
+    "work": "faust",
+    "slug": "goethe-faust-czesc-pierwsza",
+    "title": "Faust, część pierwsza",
+    "source": "https://wolnelektury.pl/katalog/lektura/goethe-faust-czesc-pierwsza/",
+    "rights": "Emil Zegadłowicz (1888–1941); source: Wolne Lektury. Literary text only."
+  },
+  {
+    "kind": "wolne",
+    "language": "pl",
+    "work": "eugenie-grandet",
+    "slug": "balzac-komedia-ludzka-eugenia-grandet",
+    "title": "Eugenia Grandet",
+    "source": "https://wolnelektury.pl/katalog/lektura/balzac-komedia-ludzka-eugenia-grandet/",
+    "rights": "Tadeusz Boy-Żeleński (1874–1941); source: Wolne Lektury. Literary text only."
+  },
+  {
+    "kind": "wolne",
+    "language": "pl",
+    "work": "around-the-world",
+    "slug": "w-80-dni-dookola-swiata",
+    "title": "W 80 dni dookoła świata",
+    "source": "https://wolnelektury.pl/katalog/lektura/w-80-dni-dookola-swiata/",
+    "rights": "Uncredited translator, 1891 edition; source: Wolne Lektury. Literary text only."
+  },
+  {
+    "kind": "gutenberg",
+    "language": "fr",
+    "work": "the-gold-bug",
+    "number": 67094,
+    "title": "Le scarabée d’or",
+    "pattern": "^LE SCARABÉE D'OR$",
+    "minimum": 1,
+    "source": "https://www.gutenberg.org/ebooks/67094",
+    "rights": "Charles Baudelaire (1821–1867), 1926 edition; source: Project Gutenberg, public domain in the USA. Literary text only."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "around-the-world",
+    "id": "4gffm.0",
+    "title": "Reise um die Erde in 80 Tagen",
+    "start": "^Erstes Capitel",
+    "source": "https://textgridrep.org/browse/4gffm.0",
+    "rights": "Uncredited translator, Hartleben 1875; TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "journey-to-the-center",
+    "id": "4gdtw.0",
+    "title": "Reise nach dem Mittelpunkt der Erde",
+    "start": "^Erstes Capitel",
+    "source": "https://textgridrep.org/browse/4gdtw.0",
+    "rights": "Uncredited translator, Hartleben 1874; TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "twenty-thousand-leagues",
+    "id": "4gf19.0",
+    "title": "Zwanzigtausend Meilen unter’m Meer",
+    "start": "^Erstes Capitel",
+    "source": "https://textgridrep.org/browse/4gf19.0",
+    "rights": "Uncredited translator, Hartleben 1874; TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "five-weeks",
+    "id": "4gdrk.0",
+    "title": "Fünf Wochen im Ballon",
+    "start": "^Erstes Capitel",
+    "source": "https://textgridrep.org/browse/4gdrk.0",
+    "rights": "Uncredited translator, Hartleben 1876; TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "notre-dame",
+    "id": "qj60.0",
+    "title": "Der Glöckner von Notre Dame",
+    "start": "^1\\. Der große Saal",
+    "source": "https://textgridrep.org/browse/qj60.0",
+    "rights": "Friedrich Bremer (dates uncertain, circa 1827–1907), Reclam 1895; TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "dead-souls",
+    "id": "4gshc.0",
+    "title": "Die toten Seelen",
+    "start": "^Erstes Kapitel",
+    "source": "https://textgridrep.org/browse/4gshc.0",
+    "rights": "Alexander Eliasberg (1878–1924), 1922 translation; TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A.",
+    "stop": "^Erstes Kapitel"
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "treasure-island",
+    "id": "4kc02.0",
+    "title": "Die Schatzinsel",
+    "start": "^Erstes Kapitel",
+    "source": "https://textgridrep.org/browse/4kc02.0",
+    "rights": "Heinrich Conrad (1865–1919); TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "the-gold-bug",
+    "id": "4k1wz.0",
+    "title": "Der Goldkäfer",
+    "start": "^Der Goldkäfer$",
+    "source": "https://textgridrep.org/browse/4k1wz.0",
+    "rights": "Gisela Etzel (1880–1918); TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "the-sign-of-the-four",
+    "id": "4jpv0.0",
+    "title": "Das Zeichen der Vier",
+    "start": "^Erstes Kapitel",
+    "source": "https://textgridrep.org/browse/4jpv0.0",
+    "rights": "Margarethe Jacobi (†1910), 1894 translation; TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A.",
+    "drop_initial_paragraphs": 2
+  },
+  {
+    "kind": "wiki",
+    "language": "fr",
+    "work": "fathers-and-sons",
+    "title": "Pères et Enfants",
+    "page": "Pères et Enfants",
+    "pattern": "^c\\d+_.*_\\d{2}\\.xhtml$",
+    "minimum": 26,
+    "source": "https://fr.wikisource.org/wiki/Pères_et_Enfants",
+    "rights": "Ivan Tourgueniev and Louis Viardot (1800–1883), 1863 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "fr",
+    "work": "pride-and-prejudice",
+    "title": "Orgueil et Préjugé",
+    "page": "Orgueil et Préjugé (Paschoud)",
+    "pattern": "^c\\d+_.*__\\d+(?:_\\d+)?\\.xhtml$",
+    "minimum": 61,
+    "source": "https://fr.wikisource.org/wiki/Orgueil_et_Préjugé_(Paschoud)",
+    "rights": "Uncredited translator, Paschoud 1822 edition; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "wiki",
+    "language": "pl",
+    "work": "fathers-and-sons",
+    "title": "Ojcowie i dzieci",
+    "page": "Ojcowie i dzieci (Turgieniew)",
+    "pattern": "^c\\d+_.*__[IVX]+\\.xhtml$",
+    "minimum": 27,
+    "source": "https://pl.wikisource.org/wiki/Ojcowie_i_dzieci_(Turgieniew)",
+    "rights": "Anonymous translation, revised by J. H. (identity unconfirmed), 1925 edition; revision rights require review; source: Wikisource. Literary text only, editorial material omitted. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "fathers-and-sons",
+    "id": "4gdn2.0",
+    "title": "Väter und Söhne",
+    "start": "^Erstes Kapitel",
+    "source": "https://textgridrep.org/browse/4gdn2.0",
+    "rights": "Uncredited translator, Insel-Verlag 1911. TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "wiki",
+    "language": "it",
+    "work": "faust",
+    "title": "Faust, parte prima",
+    "page": "Faust",
+    "pattern": "^c(?:[2-9]|1\\d|2[0-8])_Faust_Parte_prima_.*\\.xhtml$",
+    "minimum": 27,
+    "source": "https://it.wikisource.org/wiki/Faust/Parte_prima",
+    "rights": "Giovita Scalvini (1791–1843), 1835 translation, 1857 edition. Wikisource contributors: https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "demons",
+    "id": "4grp7.0",
+    "title": "Die Dämonen",
+    "start": "^I\\.$",
+    "source": "https://textgridrep.org/browse/4grp7.0",
+    "rights": "Hermann Röhl (1851–1923), Insel edition. TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A."
+  },
+  {
+    "kind": "textgrid",
+    "language": "de",
+    "work": "the-gambler",
+    "id": "4jpqq.0",
+    "title": "Der Spieler",
+    "start": "^Erstes Kapitel",
+    "source": "https://textgridrep.org/browse/4jpqq.0",
+    "rights": "Hermann Röhl (1851–1923), Insel edition. TextGrid / Kolimo+ (https://creativecommons.org/licenses/by/3.0/de/), adapted to EPUB. BMBF 01UG1203A.",
+    "stop": "^Die wichtigsten handelnden Personen"
+  }
+]

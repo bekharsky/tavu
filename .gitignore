@@ -9,3 +9,6 @@ web/pkg/
 apps/macos/.build/
 data/macos/
 .venv-model/
+
+__pycache__/
+*.pyc

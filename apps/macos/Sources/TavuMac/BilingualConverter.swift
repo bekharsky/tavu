@@ -265,18 +265,21 @@ struct NativeBilingualConverter {
                         groups.append([item])
                     }
                 }
-                var blocks: [String] = []
-                for (index, group) in groups.enumerated() {
-                    if index > 0, let first = group.first {
-                        blocks += takeAssets(chapter: first.chapter, through: first.paragraph)
+                let sourceMarkup: String?
+                if groups.count > 1 {
+                    var blocks: [String] = []
+                    for (index, group) in groups.enumerated() {
+                        if index > 0, let first = group.first {
+                            blocks += takeAssets(chapter: first.chapter, through: first.paragraph)
+                        }
+                        let text = group.map(\.text).joined(separator: " ")
+                        blocks.append(originalMarkup(for: group, in: source, cache: &paragraphMarkupCache)
+                            ?? "<p>\(escapeXML(text))</p>")
                     }
-                    let text = group.map(\.text).joined(separator: " ")
-                    blocks.append(originalMarkup(for: group, in: source, cache: &paragraphMarkupCache)
-                        ?? "<p>\(escapeXML(text))</p>")
+                    sourceMarkup = blocks.joined()
+                } else {
+                    sourceMarkup = originalMarkup(for: sourceItems, in: source, cache: &paragraphMarkupCache)
                 }
-                let sourceMarkup: String? = groups.count > 1
-                    ? blocks.joined()
-                    : originalMarkup(for: sourceItems, in: source, cache: &paragraphMarkupCache)
                 if let sourceMarkup {
                     originalHTML = sourceMarkup
                 } else {

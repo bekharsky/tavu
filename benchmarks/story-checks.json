@@ -122,5 +122,73 @@
       "source": "С А. И. Швабриным",
       "target": "Aleksei Ivanitsh Shvabrinia"
     }
+  ],
+  "white-nights-ru-fi": [
+    {
+      "set": "development",
+      "source": "Она, кажется, не слыхала шагов моих",
+      "target": "Ei hän näkynyt kuulevan askeleitani"
+    },
+    {
+      "set": "development",
+      "source": "Но странное чувство удовольствия играет",
+      "target": "Mutta harvinainen tyytyväisyyden tunne ilmenee"
+    },
+    {
+      "set": "development",
+      "source": "Ну, теперь всё сказано!",
+      "target": "Nyt on kaikki sanottu."
+    }
+  ],
+  "the-gold-bug-en-ru": [
+    {
+      "set": "development",
+      "source": "You never saw a more brilliant metallic lustre",
+      "target": "Вы никогда не видали металлического блеска"
+    },
+    {
+      "set": "development",
+      "source": "In an instant, a treasure of incalculable value",
+      "target": "В одно мгновение клад неисчислимой ценности"
+    },
+    {
+      "set": "development",
+      "source": "But, there being no division, my first step",
+      "target": "Но так как там не было разделений"
+    }
+  ],
+  "the-sign-of-the-four-en-fr": [
+    {
+      "set": "development",
+      "source": "See how the yellow fog swirls down the street",
+      "target": "Le brouillard jaunâtre s’abat sur les rues"
+    },
+    {
+      "set": "development",
+      "source": "The little man obeyed in a half-stupefied fashion",
+      "target": "Le petit homme obéit comme un automate"
+    },
+    {
+      "set": "development",
+      "source": "I never remember feeling tired by work",
+      "target": "Je ne me rappelle pas avoir été jamais fatigué"
+    }
+  ],
+  "a-scandal-in-bohemia-en-ru": [
+    {
+      "set": "development",
+      "source": "you have frequently seen the steps which lead up",
+      "target": "ты часто видел ступени, ведущие из передней"
+    },
+    {
+      "set": "development",
+      "source": "Once we diverted her luggage when she travelled",
+      "target": "Один раз в дороге весь ее багаж был перерыт"
+    },
+    {
+      "set": "development",
+      "source": "It was all done in an instant",
+      "target": "Через несколько минут все было кончено"
+    }
   ]
 }

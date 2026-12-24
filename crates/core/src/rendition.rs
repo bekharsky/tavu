@@ -16,6 +16,22 @@ fn attr(element: &scraper::node::Element, name: &str) -> Option<String> {
         .map(|(_, value)| value.to_string())
 }
 
+// An explicit EPUB bodymatter/chapter designation takes precedence over
+// the heuristic that treats a heading matching the book title as a title page.
+pub(crate) fn in_bodymatter(block: ElementRef<'_>) -> bool {
+    block
+        .ancestors()
+        .filter_map(|node| node.value().as_element())
+        .any(|element| {
+            element.attrs().any(|(key, value)| {
+                (key == "epub:type" || key == "type")
+                    && value
+                        .split_whitespace()
+                        .any(|v| matches!(v, "bodymatter" | "chapter"))
+            })
+        })
+}
+
 struct IndentRule {
     selector: Selector,
     specificity: (usize, usize, usize),
@@ -359,6 +375,45 @@ pub(crate) fn plain_text(block: ElementRef<'_>) -> String {
     let mut text = String::new();
     plain_node(*block, 0, &mut text);
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+// A verse block has explicit line breaks. Keep them for reading and export.
+pub(crate) fn verse_text(block: ElementRef<'_>) -> Option<String> {
+    if !attr(block.value(), "class")?
+        .split_whitespace()
+        .any(|c| c.eq_ignore_ascii_case("verse"))
+    {
+        return None;
+    }
+    fn collect(node: NodeRef<'_, Node>, depth: usize, out: &mut String) {
+        if depth > 128 {
+            return;
+        }
+        match node.value() {
+            Node::Text(text) => {
+                out.extend(
+                    text.chars()
+                        .map(|c| if c.is_whitespace() { ' ' } else { c }),
+                )
+            }
+            Node::Element(e) if e.name() == "br" => out.push('\n'),
+            Node::Element(e) if !matches!(e.name(), "script" | "style" | "rt" | "rp") => {
+                for child in node.children() {
+                    collect(child, depth + 1, out);
+                }
+            }
+            _ => (),
+        }
+    }
+    let mut text = String::new();
+    collect(*block, 0, &mut text);
+    let text = text
+        .lines()
+        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    (!text.is_empty()).then_some(text)
 }
 
 pub(crate) struct ChapterRendition {

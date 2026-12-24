@@ -159,6 +159,33 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
         let mut chapter_title = String::new();
         let chapter = chapters.len();
         let mut add_block = |text: String, kind: &str| {
+            if kind == "verse" {
+                let mut chunk = String::new();
+                for line in text.lines() {
+                    if !chunk.is_empty() && chunk.chars().count() + line.chars().count() > 550 {
+                        chapter_segments.push(Segment {
+                            text: std::mem::take(&mut chunk),
+                            chapter,
+                            paragraph,
+                            kind: "body".into(),
+                        });
+                    }
+                    if !chunk.is_empty() {
+                        chunk.push('\n');
+                    }
+                    chunk.push_str(line);
+                }
+                if !chunk.is_empty() {
+                    chapter_segments.push(Segment {
+                        text: chunk,
+                        chapter,
+                        paragraph,
+                        kind: "body".into(),
+                    });
+                    paragraph += 1;
+                }
+                return;
+            }
             let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
             if text.is_empty() {
                 return;
@@ -195,6 +222,15 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
         let mut title_area = false;
         for block in rendition::reading_blocks(&parsed) {
             let tag = block.value().name();
+            if !in_contents
+                && !rendition::is_note(block)
+                && (!title_area || rendition::in_bodymatter(block))
+            {
+                if let Some(text) = rendition::verse_text(block) {
+                    add_block(text, "verse");
+                    continue;
+                }
+            }
             let text = rendition::plain_text(block);
             let heading = tag.starts_with('h');
             if headings::contents_heading(&text) {
@@ -208,7 +244,7 @@ pub fn parse_book(bytes: &[u8]) -> Result<Book, String> {
                 "note"
             } else if in_contents {
                 "toc-entry"
-            } else if title_area && !heading {
+            } else if title_area && !heading && !rendition::in_bodymatter(block) {
                 "front-matter"
             } else if heading {
                 "heading"
@@ -663,12 +699,23 @@ fn append_pair(
     if columns {
         body.push_str("</td><td>");
     }
-    let formatted = if equal_emphasis && !translated.is_empty() {
+    let verse = translated.iter().any(|text| text.contains('\n'));
+    let formatted = if equal_emphasis && !translated.is_empty() && !verse {
         markup::Markup::project_typography(&original, &translated.join(" "))
     } else {
         None
     };
-    if let Some(markup) = formatted {
+    if verse {
+        let lines = translated
+            .iter()
+            .flat_map(|text| text.lines())
+            .map(escape_xml)
+            .collect::<Vec<_>>()
+            .join("<br/>");
+        body.push_str(&format!(
+            r#"<p class="translation verse" lang="{language}">{lines}</p>"#
+        ));
+    } else if let Some(markup) = formatted {
         body.push_str(&format!(
             r#"<div class="translation" lang="{language}">{markup}</div>"#
         ));
@@ -935,8 +982,12 @@ pub fn render_rich_with_editions(
                 for piece in &source_pieces {
                     let mut first = None;
                     for &i in &piece.source {
-                        let text = &source.segments[i].text;
-                        let offset = index.text.get(cursor..)?.find(text)? + cursor;
+                        let text = source.segments[i]
+                            .text
+                            .split_whitespace()
+                            .collect::<Vec<_>>()
+                            .join(" ");
+                        let offset = index.text.get(cursor..)?.find(&text)? + cursor;
                         if !index.text[cursor..offset].trim().is_empty() {
                             return None;
                         }
@@ -1071,6 +1122,18 @@ mod tests {
     use super::*;
     const SOURCE: &[u8] = include_bytes!("../tests/fixtures/source.epub");
     const TARGET: &[u8] = include_bytes!("../tests/fixtures/target.epub");
+
+    #[test]
+    fn explicitly_marked_bodymatter_can_share_the_book_title() {
+        for bytes in [
+            include_bytes!("../../../web/public/library/books/the-gold-bug/en.epub").as_slice(),
+            include_bytes!("../../../web/public/library/books/the-gold-bug/ru.epub").as_slice(),
+        ] {
+            let book = parse_book(bytes).unwrap();
+            assert!(book.segments.iter().filter(|s| s.kind == "body").count() > 500);
+            assert!(!book.segments.iter().any(|s| s.kind == "front-matter"));
+        }
+    }
 
     #[test]
     fn captains_daughter_separates_gutenberg_and_contents_from_chapter() {

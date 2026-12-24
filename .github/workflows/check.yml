@@ -1,6 +1,8 @@
 name: Check and deploy Pages
 on:
   push:
+    branches:
+      - '**'
   pull_request:
   workflow_dispatch:
 permissions:
