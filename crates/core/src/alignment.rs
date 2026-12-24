@@ -6,6 +6,7 @@ use std::ffi::c_void;
 
 #[derive(Deserialize)]
 struct Segment {
+    heading: Option<String>,
     chapter: usize,
     paragraph: usize,
     kind: u8,
@@ -91,6 +92,7 @@ fn metadata(book: &crate::Book) -> Vec<Segment> {
                 kind
             };
             Segment {
+                heading: (kind == 1).then(|| s.text.clone()),
                 anchor_candidate: s
                     .text
                     .chars()
@@ -178,9 +180,46 @@ pub(super) fn align_editions(
 // both editions, and leave repeated numbering (e.g. multiple volumes) alone.
 fn chapter_anchors(source: &[Segment], target: &[Segment]) -> Vec<(usize, usize)> {
     let unique = |segments: &[Segment]| {
+        // Numbered runes and volume titles (BOOK II) use independent numbering.
+        // Prefer a confirmed sequence over incidental numbers in subtitles.
+        let rune = |s: &Segment| {
+            s.heading.as_deref().is_some_and(|text| {
+                text.split_whitespace().any(|w| {
+                    w.eq_ignore_ascii_case("rune")
+                        || w.eq_ignore_ascii_case("runo")
+                        || w.to_lowercase() == "руна"
+                })
+            })
+        };
+        let mut expected = 1;
+        for s in segments {
+            if s.ordinal == Some(expected) && rune(s) {
+                expected += 1;
+                if expected == 4 {
+                    break;
+                }
+            }
+        }
         let mut map = std::collections::BTreeMap::new();
         for (i, s) in segments.iter().enumerate() {
+            if expected == 4 && !rune(s) {
+                continue;
+            }
             if let Some(n) = s.ordinal {
+                // A separately headed poetic opening belongs to the first rune.
+                let i = if expected == 4 && n == 1 {
+                    (0..i)
+                        .rev()
+                        .find(|&k| segments[k].kind == 1)
+                        .filter(|&k| {
+                            segments[k].heading.as_deref().is_some_and(|h| {
+                                h.trim_end_matches('.').eq_ignore_ascii_case("proem")
+                            })
+                        })
+                        .unwrap_or(i)
+                } else {
+                    i
+                };
                 map.entry(n).and_modify(|v| *v = None).or_insert(Some(i));
             }
         }
@@ -409,14 +448,43 @@ fn align(
     let tr = Ranges::indexed(tv, &tmap, dim);
     let (sn, tn) = (smap.len(), tmap.len());
     let anchors = chapter_anchors(&request.source[..sn], &request.target[..tn]);
+    // Decide the extent of asymmetric front matter before the semantic veto.
+    // Even if the first chapter opens differently, later anchors must not
+    // pull an explicitly labelled essay into the narrative.
+    let mut prefix = (0, 0);
+    if let Some(&(i, j)) = anchors.first() {
+        let has_preface = |items: &[Segment]| {
+            items.iter().any(|s| {
+                s.heading.as_deref().is_some_and(|h| {
+                    matches!(
+                        h.trim_end_matches(['.', ':']).to_lowercase().as_str(),
+                        "preface"
+                            | "foreword"
+                            | "предисловие"
+                            | "esipuhe"
+                            | "vorwort"
+                            | "préface"
+                            | "prefazione"
+                            | "przedmowa"
+                    )
+                })
+            })
+        };
+        if (request.source[i].ordinal == Some(1) || request.target[j].ordinal == Some(1))
+            && ((i > 4 * j + 24 && has_preface(&request.source[..i]))
+                || (j > 4 * i + 24 && has_preface(&request.target[..j])))
+        {
+            prefix = (i, j);
+        }
+    }
     let anchors = if request.structural {
         anchors
     } else {
         check_openings(&anchors, &sr, &tr)
     };
     let mut pairs = Vec::new();
-    let (mut si, mut tj) = (0, 0);
-    if anchors.is_empty() && !request.structural && sn.abs_diff(tn) >= 60 {
+    let (mut si, mut tj) = prefix;
+    if prefix == (0, 0) && anchors.is_empty() && !request.structural && sn.abs_diff(tn) >= 60 {
         let (short, long) = if sn < tn { (&sr, &tr) } else { (&tr, &sr) };
         if let Some(offset) = preface(short, long) {
             if sn < tn {
@@ -437,7 +505,7 @@ fn align(
             || b_len == 0
             || (si == 0
                 && ei < sn
-                && request.source[ei].ordinal == Some(1)
+                && (request.source[ei].ordinal == Some(1) || request.target[ej].ordinal == Some(1))
                 && a_len.max(b_len) > 4 * a_len.min(b_len) + 24)
         {
             gaps(&mut pairs, si..ei, tj..ej);
@@ -691,6 +759,7 @@ mod tests {
 
     fn request() -> Request {
         let segment = || Segment {
+            heading: None,
             anchor_candidate: true,
             chapter: 0,
             paragraph: 0,
@@ -718,6 +787,7 @@ mod tests {
     #[test]
     fn heading_anchors_match_ordinals() {
         let heading = |ordinal| Segment {
+            heading: None,
             anchor_candidate: false,
             chapter: 0,
             paragraph: 0,
@@ -727,6 +797,7 @@ mod tests {
         assert_eq!(adjustment(&[heading(2)], &[heading(2)]), 1.6);
         assert_eq!(adjustment(&[heading(2)], &[heading(3)]), -1.6);
         let body = Segment {
+            heading: None,
             anchor_candidate: true,
             chapter: 0,
             paragraph: 0,
@@ -734,6 +805,68 @@ mod tests {
             ordinal: None,
         };
         assert_eq!(adjustment(&[heading(2)], &[body]), -2.4);
+    }
+
+    #[test]
+    fn preface_stays_separate_when_openings_veto_the_first_rune() {
+        let make = |heading: &str| Segment {
+            heading: (!heading.is_empty()).then(|| heading.to_owned()),
+            ordinal: crate::headings::ordinal(heading, true),
+            kind: u8::from(!heading.is_empty()),
+            chapter: 0,
+            paragraph: 0,
+            anchor_candidate: false,
+        };
+        let mut left = vec![make("")];
+        let mut right = vec![make("PREFACE")];
+        right.extend((0..80).map(|_| make("")));
+        for (fi, en) in [
+            ("Ensimmäinen runo", "PROEM"),
+            ("Toinen runo", "RUNE II."),
+            ("Kolmas runo", "RUNE III."),
+        ] {
+            left.push(make(fi));
+            right.push(make(en));
+            left.extend((0..7).map(|_| make("")));
+            right.extend((0..7).map(|_| make("")));
+            if en == "PROEM" {
+                right.push(make("RUNE I."));
+            }
+        }
+        right.push(make("BOOK II"));
+        right.push(make("BIRTH OF THE SECOND HARP."));
+        let anchors = chapter_anchors(&left, &right);
+        assert_eq!(anchors, [(1, 81), (9, 90), (17, 98)]);
+        // The second English opening and the essay both resemble Finnish rune I.
+        let a = vec![1.; left.len()];
+        let mut b = vec![1.; right.len()];
+        b[82..89].fill(0.);
+        let ranges = |v: &[f32]| Ranges::indexed(v, &(0..v.len()).collect::<Vec<_>>(), 1);
+        assert!(!check_openings(&anchors, &ranges(&a), &ranges(&b)).contains(&(1, 81)));
+        let pairs = align(
+            Request {
+                source: left,
+                target: right,
+                structural: false,
+            },
+            &a,
+            &b,
+            1,
+            |_| true,
+        )
+        .unwrap();
+        assert!(pairs
+            .iter()
+            .filter(|p| p.target.iter().any(|&i| i < 81))
+            .all(|p| p.source.is_empty()));
+        assert!(pairs
+            .iter()
+            .flat_map(|p| p.target.iter().copied())
+            .eq(0..b.len()));
+        assert!(pairs
+            .iter()
+            .flat_map(|p| p.source.iter().copied())
+            .eq(0..a.len()));
     }
 
     #[test]
@@ -748,6 +881,8 @@ mod tests {
         for (name, lang, count) in [
             ("fathers-and-sons", "en", 28),
             ("captains-daughter", "fi", 13),
+            ("kalevala", "fi", 50),
+            ("kalevala", "en", 50),
         ] {
             let a = load(name, "ru");
             let b = load(name, lang);
@@ -778,7 +913,7 @@ mod tests {
             for &(i, j) in &anchors {
                 assert!(pairs.iter().any(|p| p.source == [i] && p.target == [j]));
             }
-            if lang == "en" {
+            if name == "fathers-and-sons" {
                 let (i, j) = anchors[0];
                 assert!(a.segments[i + 1].text.contains("Что, Петр"));
                 assert!(b.segments[j + 1].text.contains("Well, Peter"));
@@ -789,7 +924,7 @@ mod tests {
                         .first()
                         .is_some_and(|&t| t < j || numbered_note(&b.segments[t].text)))
                     .all(|p| p.source.is_empty()));
-            } else {
+            } else if name == "captains-daughter" {
                 let appendix = a
                     .segments
                     .iter()

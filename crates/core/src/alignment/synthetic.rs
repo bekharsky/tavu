@@ -34,6 +34,7 @@ fn run(a: &[Item], b: &[Item]) -> Vec<Pair> {
         items
             .iter()
             .map(|x| Segment {
+                heading: None,
                 anchor_candidate: true,
                 chapter: 0,
                 paragraph: x.paragraph,

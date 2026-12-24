@@ -630,6 +630,9 @@ struct NativeBilingualConverter {
                 let dialogue = allowsShortBlocks && cleaned.contains(": ")
                     ? cleaned.range(of: #": (?=[‘“”«"—–])"#, options: .regularExpression)
                     : nil
+                if heading && ordinal != nil {
+                    return [segment(cleaned, range: cleaned.startIndex..<cleaned.endIndex, heading: true, ordinal: ordinal)]
+                }
                 if dialogue == nil, !cleaned.contains("»"), cleaned.count < 120,
                    cleaned.filter({ ".!?…".contains($0) }).count <= 1 {
                     return [segment(cleaned, range: cleaned.startIndex..<cleaned.endIndex, heading: heading, ordinal: ordinal)]
@@ -701,7 +704,7 @@ struct NativeBilingualConverter {
             case .centered: kind = 4
             case .frontMatter: kind = 5
             }
-            return .init(chapter: segment.chapter, paragraph: segment.paragraph, kind: kind, ordinal: segment.headingOrdinal)
+            return .init(chapter: segment.chapter, paragraph: segment.paragraph, kind: kind, ordinal: segment.headingOrdinal, heading: kind == 1 ? segment.text : nil)
         }
         let request = RustAlignmentRequest(source: source.map(metadata), target: target.map(metadata),
                                            structural: structural)
@@ -778,6 +781,7 @@ private struct RustAlignmentSegment: Encodable {
     let paragraph: Int
     let kind: UInt8
     let ordinal: Int?
+    let heading: String?
 }
 
 private struct RustAlignmentRequest: Encodable {

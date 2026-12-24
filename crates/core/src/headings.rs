@@ -122,6 +122,16 @@ fn japanese(s: &str) -> Option<i32> {
 }
 
 pub(super) fn ordinal(text: &str, explicit: bool) -> Option<i32> {
+    // A subtitle may contain another numeral or exceed the usual heading limit.
+    if explicit {
+        if let Some((label, _)) = text.split_once('.') {
+            if label.to_ascii_lowercase().starts_with("rune ") {
+                if let Some(n) = roman(label[5..].trim()) {
+                    return Some(n);
+                }
+            }
+        }
+    }
     if text.chars().count() > 60 {
         return None;
     }
@@ -169,7 +179,33 @@ pub(super) fn ordinal(text: &str, explicit: bool) -> Option<i32> {
     if !explicit && (!context || tokens.len() != 2) {
         return None;
     }
-    if tokens.contains(&"luku") {
+    if tokens.contains(&"luku") || tokens.contains(&"runo") {
+        // Historical Finnish ordinals count units towards the next decade.
+        if let [word, "runo" | "luku"] = tokens.as_slice() {
+            let units = [
+                "yhdes",
+                "kahdes",
+                "kolmas",
+                "neljas",
+                "viides",
+                "kuudes",
+                "seitsemas",
+                "kahdeksas",
+                "yhdeksas",
+            ];
+            for (base, suffix) in [(20, "kolmatta"), (30, "neljatta"), (40, "viidetta")] {
+                if let Some(unit) = word.strip_suffix(suffix) {
+                    if let Some(i) = units.iter().position(|&u| u == unit) {
+                        return Some(base + i as i32 + 1);
+                    }
+                }
+            }
+            if let Some(unit) = word.strip_suffix("kymmenes") {
+                if let Some(i) = units.iter().position(|&u| u == unit) {
+                    return Some(10 * (i as i32 + 1));
+                }
+            }
+        }
         let finnish = [
             "kuudes",
             "seitsemas",
@@ -334,6 +370,13 @@ mod tests {
         ] {
             assert_eq!(ordinal(text, false), None, "{text}");
         }
+        assert_eq!(
+            ordinal("RUNE X. ILMARINEN FORGES THE SAMPO.", true),
+            Some(10)
+        );
+        assert_eq!(ordinal("Yhdeskolmatta runo", false), Some(21));
+        assert_eq!(ordinal("Seitsemäsneljättä runo", false), Some(37));
+        assert_eq!(ordinal("Viideskymmenes runo", false), Some(50));
         assert_eq!(ordinal("I", true), Some(1));
         assert_eq!(ordinal("I", false), None);
     }
