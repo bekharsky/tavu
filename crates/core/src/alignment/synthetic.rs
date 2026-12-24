@@ -343,3 +343,33 @@ fn wide_group_cannot_bridge_a_removed_note() {
         }
     }
 }
+
+#[test]
+fn opposite_unlabelled_essays_hide_the_shift_in_equal_length_books() {
+    let story: Vec<_> = (0..160).map(|i| body(i, i)).collect();
+    let mut a = story.clone();
+    a.extend((0..404).map(|i| body(230, i + 160)));
+    let mut b: Vec<_> = (0..404).map(|i| body(231, i)).collect();
+    b[..3].copy_from_slice(&story[..3]);
+    b.extend_from_slice(&story);
+    for reverse in [false, true] {
+        let pairs = if reverse { run(&b, &a) } else { run(&a, &b) };
+        for i in 0..160 {
+            let (x, y) = if reverse { (404 + i, i) } else { (i, 404 + i) };
+            assert!(
+                pairs.iter().any(|p| p.source == [x] && p.target == [y]),
+                "{x} -> {y}"
+            );
+        }
+    }
+}
+
+#[test]
+fn repeated_passages_are_not_unique_block_matches() {
+    let repeated: Vec<f32> = (0..240)
+        .flat_map(|i| (0..12).map(move |j| f32::from(i % 12 == j)))
+        .collect();
+    let v = super::Ranges::new(&repeated, 240, 12);
+    assert!(super::blocks::matches(&v, &v, || true).unwrap().is_empty());
+    assert!(super::blocks::matches(&v, &v, || false).is_err());
+}

@@ -1,3 +1,4 @@
+mod blocks;
 mod refine;
 mod semantic;
 use crate::{align_grid, Pair};
@@ -484,7 +485,29 @@ fn align(
     };
     let mut pairs = Vec::new();
     let (mut si, mut tj) = prefix;
-    if prefix == (0, 0) && anchors.is_empty() && !request.structural && sn.abs_diff(tn) >= 60 {
+    let (mut stop_s, mut stop_t) = (sn, tn);
+    if prefix == (0, 0) && anchors.is_empty() && !request.structural {
+        let hits = blocks::matches(&sr, &tr, || tick(0.))?;
+        let reverse: Vec<_> = hits.iter().map(|&(i, j)| (j, i)).collect();
+        let start_s = blocks::excess(&tr, &sr, &request.source, &reverse, false);
+        let start_t = blocks::excess(&sr, &tr, &request.target, &hits, false);
+        let end_s = blocks::excess(&tr, &sr, &request.source, &reverse, true);
+        let end_t = blocks::excess(&sr, &tr, &request.target, &hits, true);
+        if start_s + end_s + 32 <= sn
+            && start_t + end_t + 32 <= tn
+            && start_s.min(start_t) == 0
+            && end_s.min(end_t) == 0
+        {
+            (si, tj) = (start_s, start_t);
+            (stop_s, stop_t) = (sn - end_s, tn - end_t);
+        }
+    }
+    if (si, tj) == (0, 0)
+        && (stop_s, stop_t) == (sn, tn)
+        && anchors.is_empty()
+        && !request.structural
+        && sn.abs_diff(tn) >= 60
+    {
         let (short, long) = if sn < tn { (&sr, &tr) } else { (&tr, &sr) };
         if let Some(offset) = preface(short, long) {
             if sn < tn {
@@ -495,7 +518,7 @@ fn align(
         }
     }
     gaps(&mut pairs, 0..si, 0..tj);
-    for (ei, ej) in anchors.into_iter().chain([(sn, tn)]) {
+    for (ei, ej) in anchors.into_iter().chain([(stop_s, stop_t)]) {
         let source = &request.source[si..ei];
         let target = &request.target[tj..ej];
         let (a_len, b_len) = (source.len(), target.len());
@@ -504,7 +527,7 @@ fn align(
         if a_len == 0
             || b_len == 0
             || (si == 0
-                && ei < sn
+                && ei < stop_s
                 && (request.source[ei].ordinal == Some(1) || request.target[ej].ordinal == Some(1))
                 && a_len.max(b_len) > 4 * a_len.min(b_len) + 24)
         {
@@ -564,7 +587,7 @@ fn align(
                 pairs.push(pair);
             }
         }
-        if ei < sn {
+        if ei < stop_s {
             pairs.push(Pair {
                 source: vec![ei],
                 target: vec![ej],
